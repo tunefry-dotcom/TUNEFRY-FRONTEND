@@ -4,7 +4,7 @@ import '../../styles/transfer-song.css'
 import { useAuth } from '../../context/AuthContext'
 import { getProfile, updateProfile } from '../../lib/profile'
 import { canAccess, FEATURES, planMaxArtists } from '../../lib/billing'
-import { validateCoverArt, validateAudioFile } from '../../lib/r2upload'
+import { validateCoverArt, validateAudioFile, readSubmissionResponse, submissionErrorMessage } from '../../lib/r2upload'
 import UpgradeModal from '../../components/UpgradeModal'
 
 import { API_BASE as BASE } from '../../lib/config.js'
@@ -308,7 +308,7 @@ export default function TransferSong() {
       body: fd,
       credentials: 'include',
     })
-      .then((res) => (res.ok ? res.json() : res.json().then((e) => { throw e })))
+      .then(readSubmissionResponse)
       .then(() => {
         if (user?.plan === 'single-song') {
           try { localStorage.setItem(`tf_single_used_${user.id}`, '1') } catch { /* private */ }
@@ -323,7 +323,7 @@ export default function TransferSong() {
         navigate('/', { state: { successMsg: 'Song Transfer Request' } })
       })
       .catch((err) => {
-        alert(err && err.message ? err.message : 'Submission failed. Please try again.')
+        alert(submissionErrorMessage(err, fd))
         setSubmitting(false)
       })
   }

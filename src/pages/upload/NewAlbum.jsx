@@ -4,7 +4,7 @@ import '../../styles/new-album.css'
 import { useAuth } from '../../context/AuthContext'
 import { getProfile, updateProfile } from '../../lib/profile'
 import { canAccess, FEATURES, planMaxArtists } from '../../lib/billing'
-import { validateCoverArt, validateAudioFile } from '../../lib/r2upload'
+import { validateCoverArt, validateAudioFile, readSubmissionResponse, submissionErrorMessage } from '../../lib/r2upload'
 
 import { API_BASE as BASE } from '../../lib/config.js'
 
@@ -266,7 +266,7 @@ export default function NewAlbum() {
       body: fd,
       credentials: 'include',
     })
-      .then((res) => (res.ok ? res.json() : res.json().then((e) => { throw e })))
+      .then(readSubmissionResponse)
       .then(() => {
         const fa = songs[0]?.mainArtists?.[0]
         if (!isNewArtist && fa?.spotify) {
@@ -279,7 +279,7 @@ export default function NewAlbum() {
         navigate('/', { state: { successMsg: 'New Album Submission' } })
       })
       .catch((err) => {
-        alert(err && err.message ? err.message : 'Submission failed. Please try again.')
+        alert(submissionErrorMessage(err, fd))
         setSubmitting(false)
       })
   }
