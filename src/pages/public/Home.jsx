@@ -241,7 +241,7 @@ export default function Home() {
               {/* Dashboard card */}
               <div className="hero-card">
                 <div className="card-top">
-                  <span className="card-label">Now Playing</span>
+                  <span className="card-label">Sample &middot; Now Playing</span>
                   <span className="live-badge"><span className="live-dot" /> LIVE</span>
                 </div>
                 <div className="now-playing">
@@ -262,7 +262,7 @@ export default function Home() {
                   </div>
                   <div className="card-stat">
                     <div className="cs-label">Revenue</div>
-                    <div className="cs-val green">$219</div>
+                    <div className="cs-val green">&#8377;18,300</div>
                   </div>
                 </div>
               </div>
@@ -297,11 +297,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
 
       {/* ── PLATFORM MARQUEE ── */}
       <div className="marquee-section">
@@ -1434,26 +1429,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* ── SECOND AD BANNER ── */}
-      <div
-        style={{
-          width: '100%', padding: '20px 40px',
-          background: 'var(--s1)', borderTop: '0.5px solid var(--bd)', textAlign: 'center',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: '728px', margin: '0 auto', height: '90px',
-            background: 'var(--bg)', border: '0.5px solid var(--bd)',
-            borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}
-        >
-          <span style={{ fontSize: '11px', color: 'var(--t3)', letterSpacing: '0.3px' }}>
-            Google Ad (728×90)
-          </span>
-        </div>
-      </div>
     </>
   )
 }

@@ -289,11 +289,6 @@ export default function Services() {
         </div>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
-
       {/* ── SERVICES FLIP GRID ── */}
       <section className="svc-grid-sec">
         <div className="svc-grid">
@@ -351,10 +346,6 @@ export default function Services() {
         </div>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
     </>
   )
 }

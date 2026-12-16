@@ -148,11 +148,6 @@ export default function Pricing() {
         <p className="sub au au-d2">Simple and flexible pricing for every artist.</p>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
-
       {/* ── PLANS ── */}
       <section className="plans-sec">
         <div className="plans-sec-head au">
@@ -315,10 +310,6 @@ export default function Pricing() {
         </div>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
     </>
   )
 }

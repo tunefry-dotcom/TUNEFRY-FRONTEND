@@ -159,11 +159,6 @@ export default function DailyPublic() {
         </div>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
-
       {/* ── MAIN CONTENT ── */}
       <div className="daily-wrap">
         <div className="daily-main">

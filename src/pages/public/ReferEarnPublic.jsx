@@ -111,11 +111,6 @@ export default function ReferEarnPublic() {
         </div>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
-
       {/* ── HOW IT WORKS ── */}
       <section className="ref-how-sec">
         <div className="ref-how-inner">
@@ -249,10 +244,6 @@ export default function ReferEarnPublic() {
         </div>
       </section>
 
-      {/* ── AD BANNER ── */}
-      <div className="gad-wrap">
-        <div className="gad-inner"><span>Google Ad (728×90)</span></div>
-      </div>
     </>
   )
 }
