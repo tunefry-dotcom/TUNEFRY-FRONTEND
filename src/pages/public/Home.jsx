@@ -831,7 +831,7 @@ export default function Home() {
 
       {/* ── YOUTUBE LIGHTBOX ── */}
       <div
-        className={`yt-lb${ytId ? ' open' : ''}`}
+        data-lenis-prevent className={`yt-lb${ytId ? ' open' : ''}`}
         onClick={(e) => { if (e.target === e.currentTarget) setYtId(null) }}
       >
         <div className="yt-lb-inner">

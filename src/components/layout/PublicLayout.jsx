@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom'
 import '../../styles/public.css'
 import Seo from '../../seo/Seo'
+import SmoothScroll from '../SmoothScroll'
 import { metaFor } from '../../seo/meta'
 import { useAuth } from '../../context/AuthContext'
 
@@ -81,6 +82,7 @@ export default function PublicLayout() {
   return (
     <div className="pub-page">
       {routeMeta && <Seo {...routeMeta} />}
+      <SmoothScroll />
       {/* ── NAV ── */}
       <nav className={`pub-nav${scrolled ? ' scrolled' : ''}`}>
         <Logo />
