@@ -3,6 +3,7 @@
 // window.__INITIAL_DATA__ and read by pages through useInitialData().
 import { getHomeContent } from '../lib/home.js'
 import { getCategories, getPosts, getPostBySlug, getRelatedPosts } from '../lib/blog.js'
+import { getReview, getReviews } from '../lib/reviews.js'
 
 export const DAILY_PER_PAGE = 12 // keep in sync with PER_PAGE in pages/public/DailyPublic.jsx
 
@@ -37,7 +38,36 @@ export async function loadRouteData(pathname) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
   if (path === '/') {
-    return { status: 200, data: { home: await settle(getHomeContent(), null) } }
+    const [home, reviews] = await Promise.all([settle(getHomeContent(), null), settle(getReviews(), null)])
+    return { status: 200, data: { home, reviews } }
+  }
+
+  if (path === '/artists') {
+    return { status: 200, data: { artists: await settle(getReviews('showcase'), null) } }
+  }
+
+  if (path === '/reviews') {
+    const list = await settle(getReviews(), null)
+    // Backend down → don't cache an empty review index at the edge.
+    return { status: list ? 200 : 503, data: { reviewsIndex: list } }
+  }
+
+  const rv = path.match(/^\/reviews\/([^/]+)$/)
+  if (rv) {
+    const slug = decodeURIComponent(rv[1])
+    let review = null
+    let notFound = false
+    try {
+      review = await withTimeout(getReview(slug))
+    } catch (err) {
+      notFound = /404|not found/i.test(String(err?.message))
+    }
+    if (!review) {
+      return { status: notFound ? 404 : 503, data: { review: { slug, review: null, more: [] } } }
+    }
+    const all = await settle(getReviews(), [])
+    const more = (Array.isArray(all) ? all : []).filter((r) => r.slug !== slug).slice(0, 6)
+    return { status: 200, data: { review: { slug, review, more } } }
   }
 
   if (path === '/daily-public') {

@@ -2,6 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import '../../styles/home-page.css'
 import { getHomeContent } from '../../lib/home'
+import { getReviews } from '../../lib/reviews'
+import ArtistFlipCard from '../../components/ArtistFlipCard'
+import QuoteCard from '../../components/QuoteCard'
+import SpotifyEmbed from '../../components/SpotifyEmbed'
 import { useInitialData } from '../../ssr/InitialData'
 import { DIWALI_OFFER_ACTIVE, DIWALI_PCT, DIWALI_LABEL, offerAmount } from '../../data/plans'
 
@@ -104,46 +108,51 @@ const CHECK_SVG = (
   </svg>
 )
 
-function spotifyEmbedUrl(url) {
-  if (!url) return null
-  const m = url.match(/open\.spotify\.com\/(track|album|artist|playlist)\/([A-Za-z0-9]+)/)
-  return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0` : null
-}
+// Shown only until the first quote review is published from Secret Panel.
+const FALLBACK_QUOTES = [
+  { artist_name: 'Krantiveer', role: 'Independent Artist', rating: 5, review_text: 'Tunefry made distributing my music incredibly easy. Within days I was on every major platform. The process was seamless from start to finish.' },
+  { artist_name: 'Gold Doz', role: 'Hip-Hop Artist', rating: 5, review_text: 'The playlist pitching service alone was worth it. My streams tripled in the first month. 100% royalties mean more money in my pocket every time.' },
+  { artist_name: 'Jerry Soni', role: 'Singer-Songwriter', rating: 5, review_text: "100% royalties and transparent reporting — finally a distributor that actually respects artists. I've recommended Tunefry to every musician I know." },
+  { artist_name: 'Rahul Mehra', role: 'Indie Pop Artist', rating: 5, review_text: 'The 24-hour approval is real. I uploaded on a Tuesday and was live on Spotify by Wednesday morning. No other distributor has come close to that speed.' },
+  { artist_name: 'Priya Kaur', role: 'Punjabi Folk Artist', rating: 5, review_text: 'Switched from another distributor — the catalogue migration was completely seamless. All my streams and playlist positions were preserved. Highly recommend.' },
+  { artist_name: 'Arjun Verma', role: 'Electronic Producer', rating: 5, review_text: 'The WhatsApp support alone sets Tunefry apart. Got a real person helping me fix a metadata issue within minutes. This is how artist relations should be done.' },
+]
 
-function SpotifyEmbed({ url, height = 152, title = 'Spotify player' }) {
-  const src = spotifyEmbedUrl(url)
-  if (!src) return null
-  return (
-    <iframe
-      style={{ borderRadius: '10px', display: 'block' }}
-      src={src}
-      title={title}
-      width="100%"
-      height={height}
-      frameBorder="0"
-      loading="lazy"
-      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-    />
-  )
-}
+const QUOTE_DELAYS = ['', ' au-d1', ' au-d2', ' au-d3', ' au-d4', ' au-d5']
 
 export default function Home() {
   useScrollReveal()
   const [ytId, setYtId] = useState(null)
   const [faqOpen, setFaqOpen] = useState(null)
-  const [flipped, setFlipped] = useState({})
   // Server-rendered visits arrive with the home content already loaded.
   const ssrHome = useInitialData('home')
   const [homeContent, setHomeContent] = useState(ssrHome ?? null)
   const acRef = useRef(null)
   const drag = useRef({ on: false, startX: 0, scrollLeft: 0 })
 
-  const displayArtists = homeContent?.artists?.length > 0 ? homeContent.artists : ARTIST_CARDS
+  const ssrReviews = useInitialData('reviews')
+  const [reviews, setReviews] = useState(Array.isArray(ssrReviews) ? ssrReviews : null)
+
+  // Published showcase reviews win; then legacy CMS cards; then placeholders.
+  const showcase = (reviews || []).filter((r) => r.kind === 'showcase')
+  const quotes = (reviews || []).filter((r) => r.kind === 'quote')
+  const displayArtists = showcase.length > 0
+    ? showcase
+    : homeContent?.artists?.length > 0
+      ? homeContent.artists.map((a) => ({ artist_name: a.name, cover_image_url: a.image_url, genre: a.genre, city: a.city, yt_video_id: a.yt_video_id }))
+      : ARTIST_CARDS.map((c) => ({ grad: c.grad, overlay: c.overlay }))
+  const displayQuotes = quotes.length > 0 ? quotes : FALLBACK_QUOTES
   const displayYtCards = homeContent?.yt_testimonials?.length > 0 ? homeContent.yt_testimonials : YT_CARDS
 
   useEffect(() => {
     if (ssrHome) return
     getHomeContent().then((data) => { if (data) setHomeContent(data) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (Array.isArray(ssrReviews)) return
+    getReviews().then(setReviews).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -167,7 +176,6 @@ export default function Home() {
 
   const acScroll = (dir) => { if (acRef.current) acRef.current.scrollBy({ left: dir * 260, behavior: 'smooth' }) }
   const toggleFaq = (i) => setFaqOpen(faqOpen === i ? null : i)
-  const toggleFlip = (i) => setFlipped((prev) => ({ ...prev, [i]: !prev[i] }))
 
   // Drag-to-scroll for artist carousel
   const onAcMouseDown = (e) => {
@@ -574,51 +582,13 @@ export default function Home() {
           <div className="sec-head au" style={{ textAlign: 'center', maxWidth: '100%' }}>
             <div className="sec-eyebrow">Artists Love Us</div>
             <h2 className="sec-title">Trusted by thousands</h2>
+            {quotes.length > 0 && (
+              <Link to="/reviews" className="ac-view-all">Read all Tunefry reviews <span>&#8594;</span></Link>
+            )}
           </div>
           <div className="testi-grid">
-            {[
-              {
-                init: 'KV', name: 'Krantiveer', role: 'Independent Artist', delay: '',
-                text: '"Tunefry made distributing my music incredibly easy. Within days I was on every major platform. The process was seamless from start to finish."',
-              },
-              {
-                init: 'GD', name: 'Gold Doz', role: 'Hip-Hop Artist', delay: ' au-d1',
-                text: '"The playlist pitching service alone was worth it. My streams tripled in the first month. 100% royalties mean more money in my pocket every time."',
-              },
-              {
-                init: 'JS', name: 'Jerry Soni', role: 'Singer-Songwriter', delay: ' au-d2',
-                text: '"100% royalties and transparent reporting — finally a distributor that actually respects artists. I\'ve recommended Tunefry to every musician I know."',
-              },
-              {
-                init: 'RM', name: 'Rahul Mehra', role: 'Indie Pop Artist', delay: ' au-d3',
-                text: '"The 24-hour approval is real. I uploaded on a Tuesday and was live on Spotify by Wednesday morning. No other distributor has come close to that speed."',
-              },
-              {
-                init: 'PK', name: 'Priya Kaur', role: 'Punjabi Folk Artist', delay: ' au-d4',
-                text: '"Switched from another distributor — the catalogue migration was completely seamless. All my streams and playlist positions were preserved. Highly recommend."',
-              },
-              {
-                init: 'AV', name: 'Arjun Verma', role: 'Electronic Producer', delay: ' au-d5',
-                text: '"The WhatsApp support alone sets Tunefry apart. Got a real person helping me fix a metadata issue within minutes. This is how artist relations should be done."',
-              },
-            ].map(({ init, name, role, delay, text }) => (
-              <div key={name} className={`testi-card au${delay}`}>
-                <div className="testi-stars">
-                  {[...Array(5)].map((_, i) => (
-                    <svg key={i} viewBox="0 0 24 24">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                    </svg>
-                  ))}
-                </div>
-                <p className="testi-text">{text}</p>
-                <div className="testi-author">
-                  <div className="testi-avatar">{init}</div>
-                  <div>
-                    <div className="testi-name">{name}</div>
-                    <div className="testi-role">{role}</div>
-                  </div>
-                </div>
-              </div>
+            {displayQuotes.map((r, i) => (
+              <QuoteCard key={r.slug || r.artist_name} review={r} className={`au${QUOTE_DELAYS[i % QUOTE_DELAYS.length]}`} />
             ))}
           </div>
         </div>
@@ -655,113 +625,14 @@ export default function Home() {
               onMouseLeave={onAcMouseUp}
             >
               {displayArtists.map((a, i) => (
-                <div
-                  key={i}
-                  className={`artist-card${flipped[i] ? ' flipped' : ''}`}
-                  onClick={() => toggleFlip(i)}
-                >
-                  <div
-                    className="flip-inner"
-                    style={{
-                      position: 'relative', width: '100%', height: '100%',
-                      transition: 'transform 0.7s cubic-bezier(0.4,0.2,0.2,1)',
-                      transformStyle: 'preserve-3d',
-                    }}
-                  >
-                    {/* FRONT */}
-                    <div
-                      style={{
-                        position: 'absolute', inset: 0,
-                        backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-                        borderRadius: '16px', overflow: 'hidden',
-                        display: 'flex', alignItems: 'flex-end',
-                      }}
-                    >
-                      <div style={{ position: 'absolute', inset: 0, background: a.grad || 'linear-gradient(135deg,#111,#222)' }} />
-                      {a.overlay && <div style={{ position: 'absolute', inset: 0, background: a.overlay }} />}
-                      {a.image_url && (
-                        <img
-                          src={a.image_url}
-                          alt={a.name || 'Artist'}
-                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '16px' }}
-                        />
-                      )}
-                      <div
-                        style={{
-                          position: 'absolute', inset: 0,
-                          background: 'linear-gradient(to top,rgba(0,0,0,0.8) 0%,transparent 60%)',
-                        }}
-                      />
-                      <div style={{ position: 'relative', padding: '20px', width: '100%', zIndex: 1 }}>
-                        <div
-                          style={{
-                            fontFamily: 'var(--font-d)', fontSize: '20px',
-                            fontWeight: 800, color: '#fff',
-                          }}
-                        >
-                          {a.name || 'Artist Name'}
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)', marginTop: '4px' }}>
-                          {a.genre && a.city ? `${a.genre} · ${a.city}` : a.genre || a.city || 'Genre · City'}
-                        </div>
-                      </div>
-                    </div>
-                    {/* BACK */}
-                    <div
-                      style={{
-                        position: 'absolute', inset: 0,
-                        backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-                        transform: 'rotateY(180deg)', borderRadius: '16px',
-                        overflow: 'hidden', background: '#0a0a0a',
-                        display: 'flex', flexDirection: 'column',
-                      }}
-                    >
-                      <div style={{ position: 'relative', flex: 1, background: a.grad || 'linear-gradient(135deg,#111,#222)', overflow: 'hidden' }}>
-                        {a.image_url && (
-                          <img
-                            src={a.image_url}
-                            alt={a.name || 'Artist'}
-                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        )}
-                        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <div
-                            onClick={(e) => { e.stopPropagation(); const vid = a.yt_video_id || a.videoId; if (vid) setYtId(vid) }}
-                            style={{
-                              width: '56px', height: '56px', borderRadius: '50%',
-                              background: 'rgba(255,255,255,0.15)',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff">
-                              <polygon points="5 3 19 12 5 21 5 3" />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          padding: '12px 16px',
-                          background: 'rgba(0,0,0,0.85)',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <div
-                          style={{
-                            fontFamily: 'var(--font-d)', fontSize: '13px',
-                            fontWeight: 700, color: '#fff',
-                          }}
-                        >
-                          {a.name || 'Artist Name'}
-                        </div>
-                        <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>
-                          Watch testimonial &#9654;
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <ArtistFlipCard
+                  key={a.slug || i}
+                  review={a}
+                  className="artist-card"
+                  grad={a.grad}
+                  overlay={a.overlay}
+                  onPlayYoutube={setYtId}
+                />
               ))}
             </div>
             <button className="ac-arr next" onClick={() => acScroll(1)} aria-label="Next">&#8250;</button>

@@ -26,6 +26,8 @@ import SongTransfer from './pages/public/SongTransfer'
 import ContentId from './pages/public/ContentId'
 import Contact from './pages/public/Contact'
 import Article from './pages/public/Article'
+import Reviews from './pages/public/Reviews'
+import ReviewPage from './pages/public/ReviewPage'
 import NotFound from './pages/public/NotFound'
 
 import Login from './pages/auth/Login'
@@ -98,6 +100,8 @@ export default function App({ initialData = null }) {
           <Route path="/content-id" element={<ContentId />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/article/:slug" element={<Article />} />
+          <Route path="/reviews" element={<Reviews />} />
+          <Route path="/reviews/:slug" element={<ReviewPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 

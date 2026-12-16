@@ -157,6 +157,16 @@ export const STATIC_META = {
   },
 }
 
+// /reviews renders its own <Seo> (it adds ItemList JSON-LD), so it is kept out
+// of STATIC_META: PublicLayout's route-level <Seo> would otherwise overwrite it
+// on the client (parent effects run after child effects).
+export const REVIEWS_META = {
+  title: 'Tunefry Reviews: What Independent Artists Say',
+  description:
+    'Video and written Tunefry reviews from independent artists across India, each linked to the artist’s Spotify profile. See why artists release with Tunefry.',
+  path: '/reviews',
+}
+
 export function metaFor(pathname) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   const meta = STATIC_META[path]

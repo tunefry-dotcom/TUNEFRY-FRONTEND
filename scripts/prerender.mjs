@@ -20,7 +20,6 @@ export const PRERENDER_ROUTES = [
   '/callertune',
   '/song-transfer',
   '/content-id',
-  '/artists',
   '/trending',
   '/refer-earn-public',
   '/contact',

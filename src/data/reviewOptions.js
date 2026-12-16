@@ -1,0 +1,47 @@
+// Option lists for the admin "Artist Showcase" form. Free text is still
+// accepted ("Other…"), so these only steer the admin toward consistent labels
+// (the /artists genre filter is built from whatever values are saved).
+export const GENRES = [
+  'Pop',
+  'Hip-Hop',
+  'Rap',
+  'Punjabi',
+  'Bollywood',
+  'Indie',
+  'Folk',
+  'Devotional',
+  'Sufi',
+  'Ghazal',
+  'Haryanvi',
+  'Bhojpuri',
+  'Electronic',
+  'R&B',
+  'Rock',
+  'Lo-fi',
+  'Classical',
+]
+
+export const CITIES = [
+  'Delhi',
+  'Mumbai',
+  'Bengaluru',
+  'Kolkata',
+  'Chennai',
+  'Hyderabad',
+  'Pune',
+  'Ahmedabad',
+  'Jaipur',
+  'Lucknow',
+  'Chandigarh',
+  'Ludhiana',
+  'Amritsar',
+  'Gurugram',
+  'Noida',
+  'Indore',
+  'Bhopal',
+  'Patna',
+  'Dehradun',
+  'Guwahati',
+  'Kochi',
+  'Surat',
+]

@@ -1,0 +1,126 @@
+/* ── Artist flip card (Home "Our Artists & Projects", /artists, /reviews) ── */
+.afc { perspective: 1000px; cursor: pointer; position: relative; }
+.afc-inner {
+  position: relative; width: 100%; height: 100%;
+  transition: transform .7s cubic-bezier(.4,.2,.2,1);
+  transform-style: preserve-3d;
+}
+.afc.is-flipped .afc-inner { transform: rotateY(180deg); }
+.afc-face {
+  position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+/* Faces also swap visibility halfway through the turn: some browsers ignore
+   backface-visibility on positioned children, which made the back face's
+   caption show through mirrored on the front. */
+.afc-front {
+  transform: rotateY(0deg); display: flex; align-items: flex-end;
+  visibility: visible; transition: visibility 0s linear .35s;
+}
+.afc-back {
+  transform: rotateY(180deg); background: #0a0a0a;
+  display: flex; flex-direction: column;
+  visibility: hidden; transition: visibility 0s linear .35s;
+}
+.afc.is-flipped .afc-front { visibility: hidden; }
+.afc.is-flipped .afc-back { visibility: visible; }
+.afc-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.afc-img { object-fit: cover; }
+.afc-scrim { background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,0) 60%); }
+.afc-front-text { position: relative; z-index: 1; padding: 20px; width: 100%; }
+.afc-name { font-family: var(--font-d); font-size: 20px; font-weight: 800; color: #fff; line-height: 1.15; }
+.afc-meta { font-size: 12px; color: rgba(255,255,255,.65); margin-top: 4px; }
+.afc-media { position: relative; flex: 1; overflow: hidden; }
+.afc-video { object-fit: cover; background: #000; }
+.afc-sound, .afc-play {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  border: 0.5px solid rgba(255,255,255,.25); color: #fff; cursor: pointer;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(6px);
+}
+.afc-sound { top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; }
+.afc-sound:hover, .afc-play:hover { background: var(--or); border-color: var(--or); }
+.afc-play { top: 50%; left: 50%; width: 56px; height: 56px; border-radius: 50%; transform: translate(-50%,-50%); }
+.afc-bar { padding: 12px 16px; background: rgba(0,0,0,.88); flex-shrink: 0; }
+.afc-bar-name { font-family: var(--font-d); font-size: 13px; font-weight: 700; color: #fff; }
+.afc-bar-sub { font-size: 11px; color: rgba(255,255,255,.5); }
+.afc-link { font-size: 11.5px; font-weight: 600; color: var(--or); text-decoration: none; }
+.afc-link:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  .afc-inner, .afc-front, .afc-back { transition: none; }
+}
+
+/* ── Quote card extras (base .testi-* lives in home-page.css) ── */
+.testi-avatar-img { object-fit: cover; padding: 0; }
+.testi-name-link { color: var(--t1); text-decoration: none; }
+.testi-name-link:hover { color: var(--or); text-decoration: underline; }
+.testi-more { display: inline-block; margin-top: 4px; font-size: 11.5px; color: var(--or); text-decoration: none; }
+.testi-more:hover { text-decoration: underline; }
+figure.testi-card { margin: 0; }
+blockquote.testi-text { margin: 0 0 20px; }
+
+/* ── /reviews index ── */
+.rv-section { padding: 64px 40px 96px; }
+.rv-inner { max-width: 1200px; margin: 0 auto; }
+.rv-h2 { font-family: var(--font-d); font-size: 26px; font-weight: 800; margin: 0 0 8px; }
+.rv-sub { color: var(--t2); font-size: 14px; margin: 0 0 28px; }
+.rv-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin-bottom: 64px; }
+.rv-card-grid .afc { height: 320px; }
+.rv-quote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.rv-quote-grid .testi-card { flex: none; }
+.rv-empty { color: var(--t3); font-size: 14px; padding: 40px 0; text-align: center; }
+
+/* ── /reviews/{slug} ── */
+.rvp { max-width: 1040px; margin: 0 auto; padding: 120px 32px 96px; }
+.rvp-crumb { font-size: 12.5px; color: var(--t3); margin-bottom: 18px; }
+.rvp-crumb a { color: var(--t2); text-decoration: none; }
+.rvp-crumb a:hover { color: var(--or); }
+.rvp-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--or); margin-bottom: 10px; }
+.rvp-h1 { font-family: var(--font-d); font-size: clamp(32px, 5vw, 52px); font-weight: 800; line-height: 1.05; margin: 0 0 14px; letter-spacing: -1px; }
+.rvp-lead { color: var(--t2); font-size: 16px; line-height: 1.7; margin: 0 0 32px; max-width: 720px; }
+.rvp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.rvp-video {
+  width: 100%; aspect-ratio: 9 / 16; max-height: 640px; border-radius: 18px; background: #000;
+  border: 0.5px solid var(--bd); object-fit: contain; display: block;
+}
+.rvp-video.landscape { aspect-ratio: 16 / 9; }
+.rvp-quote {
+  font-size: clamp(18px, 2.2vw, 22px); line-height: 1.7; color: var(--t1); font-style: italic;
+  margin: 0 0 24px; padding: 28px; border-radius: 18px; background: var(--s1); border: 0.5px solid var(--bd);
+}
+.rvp-quote-mark { color: var(--or); font-family: var(--font-d); font-size: 42px; line-height: 0; vertical-align: -14px; margin-right: 4px; }
+.rvp-side { display: flex; flex-direction: column; gap: 18px; }
+.rvp-artist { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 16px; background: var(--s1); border: 0.5px solid var(--bd); }
+.rvp-artist-img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--or-d); }
+.rvp-artist-initials {
+  width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--or-d); border: 0.5px solid var(--or-b); color: var(--or); font-family: var(--font-d); font-weight: 800; font-size: 20px;
+}
+.rvp-artist-name { font-family: var(--font-d); font-size: 18px; font-weight: 800; color: var(--t1); text-decoration: none; }
+a.rvp-artist-name:hover { color: var(--or); }
+.rvp-artist-meta { font-size: 13px; color: var(--t3); margin-top: 3px; }
+.rvp-stars { display: flex; gap: 4px; }
+.rvp-stars svg { width: 16px; height: 16px; fill: var(--or); }
+.rvp-date { font-size: 12.5px; color: var(--t3); }
+.rvp-cta { padding: 22px; border-radius: 16px; background: linear-gradient(145deg, rgba(255,107,0,.16), rgba(255,107,0,.03)); border: 0.5px solid var(--or-b); }
+.rvp-cta h2 { font-family: var(--font-d); font-size: 18px; margin: 0 0 6px; }
+.rvp-cta p { color: var(--t2); font-size: 13.5px; line-height: 1.6; margin: 0 0 14px; }
+.rvp-cta a {
+  display: inline-block; padding: 10px 18px; border-radius: 10px; background: var(--or); color: #fff;
+  font-weight: 700; font-size: 13.5px; text-decoration: none;
+}
+.rvp-more { margin-top: 72px; }
+.rvp-more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.rvp-more-card {
+  display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; text-decoration: none;
+  background: var(--s1); border: 0.5px solid var(--bd); transition: border-color .2s;
+}
+.rvp-more-card:hover { border-color: var(--or-b); }
+.rvp-more-card img, .rvp-more-card .rvp-more-ph { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--s2); }
+.rvp-more-name { color: var(--t1); font-weight: 700; font-size: 14px; }
+.rvp-more-sub { color: var(--t3); font-size: 12px; margin-top: 2px; }
+.rvp-status { padding: 160px 24px 100px; text-align: center; color: var(--t3); font-size: 14px; }
+@media (max-width: 860px) {
+  .rvp { padding: 100px 20px 72px; }
+  .rvp-grid { grid-template-columns: 1fr; }
+  .rv-section { padding: 48px 20px 72px; }
+}

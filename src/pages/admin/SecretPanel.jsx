@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 
 import { API_BASE as BASE } from '../../lib/config.js'
+import ReviewsManager from './ReviewsManager'
 const STORAGE_KEY = 'tunefry_admin_secret'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -1360,7 +1361,6 @@ function MasterHomeView({ secret, onSessionExpired }) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
-  const [imgUploading, setImgUploading] = useState(-1)
 
   function extractYtId(url) {
     if (!url) return ''
@@ -1419,49 +1419,6 @@ function MasterHomeView({ secret, onSessionExpired }) {
       setTimeout(() => setSaveMsg(''), 4000)
     }
   }
-
-  const handleImageUpload = async (e, idx) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setImgUploading(idx)
-    setSaveMsg('')
-    try {
-      const form = new FormData()
-      form.append('file', file)
-      const res = await fetch(`${BASE}/admin/home/artist-image`, {
-        method: 'POST',
-        headers: { 'X-Admin-Secret': secret },
-        body: form,
-      })
-      if (res.status === 403) { onSessionExpired(); return }
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}))
-        throw new Error(b.detail || 'Upload failed')
-      }
-      const { url } = await res.json()
-      setHomeData((prev) => ({
-        ...prev,
-        artists: prev.artists.map((a, i) => (i === idx ? { ...a, image_url: url } : a)),
-      }))
-    } catch (e) {
-      setSaveMsg(`Image upload failed: ${e.message}`)
-    } finally {
-      setImgUploading(-1)
-    }
-  }
-
-  const addArtist = () =>
-    setHomeData((prev) => ({
-      ...prev,
-      artists: [...prev.artists, { name: '', image_url: '', genre: '', city: '', yt_video_id: '' }],
-    }))
-  const removeArtist = (i) =>
-    setHomeData((prev) => ({ ...prev, artists: prev.artists.filter((_, j) => j !== i) }))
-  const updateArtist = (i, field, val) =>
-    setHomeData((prev) => ({
-      ...prev,
-      artists: prev.artists.map((a, j) => (j === i ? { ...a, [field]: val } : a)),
-    }))
 
   const addYT = () =>
     setHomeData((prev) => ({
@@ -1532,34 +1489,25 @@ function MasterHomeView({ secret, onSessionExpired }) {
         </div>
       </div>
 
-      {/* Artists & Projects */}
+      {/* Artists & Projects — flip cards backed by artist_reviews (kind=showcase) */}
       <div style={card}>
-        <div style={secLabel}>{'Artists & Projects'}</div>
-        {homeData.artists.map((a, i) => (
-          <div key={i} style={{ background: '#161616', border: '1px solid #222', borderRadius: 10, padding: '14px', marginBottom: '10px' }}>
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <label style={{ cursor: 'pointer', flexShrink: 0 }}>
-                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageUpload(e, i)} />
-                {a.image_url
-                  ? <img src={a.image_url} alt="" style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', display: 'block' }} />
-                  : (
-                    <div style={{ width: 52, height: 52, borderRadius: 8, background: '#222', border: '1px dashed #333', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
-                      {imgUploading === i ? '⏳' : '📷'}
-                    </div>
-                  )
-                }
-              </label>
-              <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <input placeholder="Name" value={a.name} onChange={(e) => updateArtist(i, 'name', e.target.value)} style={inp} />
-                <input placeholder="Genre" value={a.genre} onChange={(e) => updateArtist(i, 'genre', e.target.value)} style={inp} />
-                <input placeholder="City" value={a.city} onChange={(e) => updateArtist(i, 'city', e.target.value)} style={inp} />
-                <input placeholder="YouTube URL (testimonial)" value={a.yt_video_id} onChange={(e) => updateArtist(i, 'yt_video_id', e.target.value)} style={inp} />
-              </div>
-              <button onClick={() => removeArtist(i)} style={delBtn}>&#x2715;</button>
-            </div>
-          </div>
-        ))}
-        <button onClick={addArtist} style={addBtn}>+ Add Artist</button>
+        <div style={secLabel}>{'Our Artists & Projects (flip cards)'}</div>
+        <p style={{ color: '#555', fontSize: '.8rem', margin: '0 0 12px' }}>
+          Paste a Spotify song link: its cover art becomes the card image and the artist name is filled in. Pick the genre and city,
+          upload the testimonial video (saved with an SEO name like <code>artist-name-tunefry-review.mp4</code>), add a short quote, then publish.
+          Each card gets its own Google-indexable page at /reviews/artist-name-tunefry-review. Changes here save instantly; no need for Save All.
+        </p>
+        <ReviewsManager secret={secret} onSessionExpired={onSessionExpired} kind="showcase" />
+      </div>
+
+      {/* Trusted by thousands — quote cards backed by artist_reviews (kind=quote) */}
+      <div style={card}>
+        <div style={secLabel}>Artist Reviews (Trusted by thousands)</div>
+        <p style={{ color: '#555', fontSize: '.8rem', margin: '0 0 12px' }}>
+          Paste the artist&apos;s Spotify profile link (their Spotify photo becomes the icon and their name links to the profile), then write the review.
+          Each review also gets its own page at /reviews/artist-name-tunefry-review. Changes here save instantly.
+        </p>
+        <ReviewsManager secret={secret} onSessionExpired={onSessionExpired} kind="quote" />
       </div>
 
       {/* YouTube Testimonials */}
