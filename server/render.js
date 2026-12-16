@@ -47,6 +47,9 @@ export async function renderPage(url, { withData = true } = {}) {
   let data = null
   if (withData) {
     const loaded = await entry.loadRouteData(pathname)
+    if (loaded.redirect) {
+      return { status: loaded.status || 301, redirect: loaded.redirect, cacheControl: 'public, max-age=0, s-maxage=3600', html: '' }
+    }
     status = loaded.status
     data = loaded.data
   }

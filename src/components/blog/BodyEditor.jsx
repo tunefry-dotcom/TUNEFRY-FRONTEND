@@ -1,0 +1,132 @@
+import { useRef, useState } from 'react'
+import BlogBody from './BlogBody'
+import { insertBlock, tableMarkdown, toggleHeading, toggleList } from '../../lib/blogEditing'
+import { blogHeadings, parseBlogBody } from '../../lib/blogBody'
+import '../../styles/blog-editor.css'
+
+const TOOL_LABELS = {
+  h2: { label: 'H2', title: 'Make the selected line a sub-heading (H2)' },
+  ul: { label: '• Bullets', title: 'Turn the selected lines into a bullet list' },
+  ol: { label: '1. List', title: 'Turn the selected lines into a numbered list' },
+  table: { label: '⊞ Comparison table', title: 'Insert a comparison table' },
+}
+
+function TableBuilder({ onInsert, onCancel }) {
+  const [cols, setCols] = useState(3)
+  const [rows, setRows] = useState(3)
+  const [headers, setHeaders] = useState(['Feature', 'Option A', 'Option B', 'Option C'])
+  return (
+    <div className="be-table-builder" role="dialog" aria-label="Insert comparison table">
+      <div className="be-tb-row">
+        <label>Columns
+          <select value={cols} onChange={(e) => setCols(Number(e.target.value))}>
+            {[2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <label>Rows
+          <select value={rows} onChange={(e) => setRows(Number(e.target.value))}>
+            {[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="be-tb-heads">
+        {Array.from({ length: cols }, (_, i) => (
+          <input
+            key={i}
+            value={headers[i] || ''}
+            placeholder={`Column ${i + 1}`}
+            aria-label={`Column ${i + 1} heading`}
+            onChange={(e) => setHeaders((h) => h.map((v, j) => (j === i ? e.target.value : v)))}
+          />
+        ))}
+      </div>
+      <p className="be-hint">The first column is the row label (e.g. Royalty, Payout speed). Fill the cells in the text after inserting.</p>
+      <div className="be-tb-actions">
+        <button type="button" className="be-btn be-btn--primary" onClick={() => onInsert(tableMarkdown(headers.slice(0, cols), rows))}>Insert table</button>
+        <button type="button" className="be-btn" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
+// Textarea + formatting toolbar + live preview. `tools` picks the buttons:
+// artists get ['h2']; admins get ['h2', 'ul', 'ol', 'table'].
+export default function BodyEditor({
+  value,
+  onChange,
+  tools = ['h2'],
+  maxLength,
+  minHeight = 180,
+  placeholder,
+  hint,
+  textareaClassName = '',
+  textareaStyle,
+  id,
+}) {
+  const ref = useRef(null)
+  const [preview, setPreview] = useState(false)
+  const [tableOpen, setTableOpen] = useState(false)
+
+  const apply = (fn) => {
+    const ta = ref.current
+    if (!ta) return
+    const next = fn(value, ta.selectionStart, ta.selectionEnd)
+    if (maxLength && next.value.length > maxLength) return
+    onChange(next.value)
+    requestAnimationFrame(() => {
+      ta.focus()
+      ta.setSelectionRange(next.start, next.end)
+    })
+  }
+
+  const run = (tool) => {
+    if (preview) setPreview(false)
+    if (tool === 'h2') apply(toggleHeading)
+    else if (tool === 'ul') apply((v, s, e) => toggleList(v, s, e, false))
+    else if (tool === 'ol') apply((v, s, e) => toggleList(v, s, e, true))
+    else if (tool === 'table') setTableOpen((o) => !o)
+  }
+
+  const h2Count = blogHeadings(parseBlogBody(value)).length
+
+  return (
+    <div className="be">
+      <div className="be-toolbar" role="toolbar" aria-label="Formatting">
+        {tools.map((t) => (
+          <button key={t} type="button" className="be-btn" title={TOOL_LABELS[t].title} onClick={() => run(t)}>
+            {TOOL_LABELS[t].label}
+          </button>
+        ))}
+        <span className="be-count" aria-live="polite">{h2Count} sub-heading{h2Count === 1 ? '' : 's'}</span>
+        <button type="button" className={`be-btn be-btn--ghost${preview ? ' is-on' : ''}`} onClick={() => setPreview((p) => !p)} aria-pressed={preview}>
+          {preview ? 'Edit' : 'Preview'}
+        </button>
+      </div>
+
+      {tableOpen && (
+        <TableBuilder
+          onCancel={() => setTableOpen(false)}
+          onInsert={(md) => { setTableOpen(false); apply((v, s, e) => insertBlock(v, s, e, md)) }}
+        />
+      )}
+
+      {preview ? (
+        <div className="be-preview" style={{ minHeight }}>
+          {value.trim() ? <BlogBody text={value} /> : <p className="be-hint">Nothing to preview yet.</p>}
+        </div>
+      ) : (
+        <textarea
+          id={id}
+          ref={ref}
+          className={textareaClassName}
+          style={{ minHeight, resize: 'vertical', ...textareaStyle }}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          maxLength={maxLength}
+          placeholder={placeholder}
+        />
+      )}
+      {hint && <p className="be-hint">{hint}</p>}
+    </div>
+  )
+}

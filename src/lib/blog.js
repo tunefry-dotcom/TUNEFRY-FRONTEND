@@ -51,9 +51,12 @@ export function getMyPosts(status) {
 }
 
 // Returns { key } — pass key straight into submitArticle's cover_image_key.
-export async function uploadBlogImage(file) {
+// `title` names the file (blog/{artist}-{title}-blog-xxxxxx.webp); the server
+// takes the artist name from the session.
+export async function uploadBlogImage(file, title = '') {
   const form = new FormData()
   form.append('file', file)
+  form.append('title', title)
   const res = await fetch(`${BASE}/blog/images`, { method: 'POST', credentials: 'include', body: form })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Image upload failed')

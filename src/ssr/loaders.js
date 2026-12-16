@@ -93,6 +93,10 @@ export async function loadRouteData(pathname) {
     if (!post) {
       return { status: notFound ? 404 : 503, data: { article: { slug, post: null, related: [] } } }
     }
+    // The admin changed this post's URL: the API resolves the old slug, we answer 301.
+    if (post.slug && post.slug !== slug) {
+      return { status: 301, redirect: `/article/${encodeURIComponent(post.slug)}`, data: null }
+    }
     const related = await settle(getRelatedPosts(slug, 6), [])
     return { status: 200, data: { article: { slug, post, related: Array.isArray(related) ? related : [] } } }
   }

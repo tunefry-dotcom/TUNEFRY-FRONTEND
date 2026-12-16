@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from 'react'
 
 import { API_BASE as BASE } from '../../lib/config.js'
 import ReviewsManager from './ReviewsManager'
+import BlogSeoPanel from './BlogSeoPanel'
+import BodyEditor from '../../components/blog/BodyEditor'
+import { BLOG_IMAGE_ACCEPT, WEBP_HINT, validateBlogImage } from '../../lib/blogImage'
 const STORAGE_KEY = 'tunefry_admin_secret'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -1727,6 +1730,26 @@ const BLOG_CATEGORIES = [
   { id: 'success_story', label: 'Success Story' },
 ]
 
+const ADMIN_BODY_TOOLS = ['h2', 'ul', 'ol', 'table']
+
+// The fields every blog save sends besides title/body (empty → server default).
+function seoPayload(seo) {
+  const out = {}
+  if (seo?.slug?.trim()) out.slug = seo.slug.trim()
+  if (seo?.focus_keyword !== undefined) out.focus_keyword = seo.focus_keyword
+  if (seo?.meta_description !== undefined) out.meta_description = seo.meta_description
+  if (seo?.image_alt !== undefined) out.image_alt = seo.image_alt
+  return out
+}
+
+// 409 slug_taken carries a free alternative: offer it instead of a dead end.
+function blogSaveError(detail, fallback) {
+  if (detail && detail.error === 'slug_taken') {
+    return { message: `That URL slug is already used. Try ${detail.suggestion}.`, suggestion: detail.suggestion }
+  }
+  return { message: errText(detail, fallback) }
+}
+
 function BlogView({ secret, onSessionExpired }) {
   const [tab, setTab] = useState('artist')
 
@@ -1779,7 +1802,19 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
         setDraftById((prev) => {
           const next = { ...prev }
           data.forEach((p) => {
-            if (!next[p.id]) next[p.id] = { title: p.final_title || p.original_title, body: p.final_body || p.original_body }
+            if (!next[p.id]) {
+              next[p.id] = {
+                title: p.final_title || p.original_title,
+                body: p.final_body || p.original_body,
+                seo: {
+                  // Pending posts get a fresh slug on approval unless the admin picks one.
+                  slug: p.status === 'pending' ? '' : p.slug,
+                  focus_keyword: p.focus_keyword || '',
+                  meta_description: p.meta_description || '',
+                  image_alt: p.image_alt || '',
+                },
+              }
+            }
           })
           return next
         })
@@ -1791,25 +1826,7 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
   useEffect(() => { load() }, [load])
 
   const setDraft = (id, patch) => setDraftById((d) => ({ ...d, [id]: { ...d[id], ...patch } }))
-
-  const rewrite = async (post) => {
-    const draft = draftById[post.id]
-    setBusyId(post.id)
-    try {
-      const res = await fetch(`${BASE}/admin/blog/rewrite`, {
-        method: 'POST',
-        headers: { 'X-Admin-Secret': secret, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: draft.title, body: draft.body }),
-      })
-      if (res.status === 403) { onSessionExpired(); return }
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}))
-        throw new Error(errText(b.detail, 'Rewrite failed'))
-      }
-      const { title, body } = await res.json()
-      setDraft(post.id, { title, body })
-    } catch (e) { alert(e.message) } finally { setBusyId(null) }
-  }
+  const setSeo = (id, patch) => setDraftById((d) => ({ ...d, [id]: { ...d[id], seo: { ...d[id]?.seo, ...patch } } }))
 
   const review = async (post, status) => {
     const draft = draftById[post.id] || {}
@@ -1823,17 +1840,27 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
     setBusyId(post.id)
     try {
       const body = status === 'approved'
-        ? { status, final_title: draft.title.trim(), final_body: draft.body.trim() }
+        ? { status, final_title: draft.title.trim(), final_body: draft.body.trim(), ...seoPayload(draft.seo) }
         : { status, admin_note: note }
-      const res = await fetch(`${BASE}/admin/blog/${post.id}`, {
+      const send = (extra = {}) => fetch(`${BASE}/admin/blog/${post.id}`, {
         method: 'PATCH',
         headers: { 'X-Admin-Secret': secret, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, ...extra }),
       })
+      let res = await send()
       if (res.status === 403) { onSessionExpired(); return }
+      if (res.status === 400) {
+        const b = await res.clone().json().catch(() => ({}))
+        if (typeof b.detail === 'string' && b.detail.startsWith('This post is live')
+          && window.confirm(`${b.detail}\n\nChange the URL?`)) {
+          res = await send({ confirm_slug_change: true })
+        }
+      }
       if (!res.ok) {
         const b = await res.json().catch(() => ({}))
-        throw new Error(errText(b.detail, 'Review failed'))
+        const err = blogSaveError(b.detail, 'Review failed')
+        if (err.suggestion) setSeo(post.id, { slug: err.suggestion })
+        throw new Error(err.message)
       }
       const updated = await res.json()
       setPosts((ps) => ps.map((p) => (p.id === post.id ? updated : p)))
@@ -1892,15 +1919,33 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
 
             {pending && (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                  <div style={{ color: '#555', fontSize: '.7rem', fontWeight: 600, textTransform: 'uppercase' }}>Final copy (edit freely)</div>
-                  <button disabled={busyId === post.id} onClick={() => rewrite(post)}
-                    style={{ padding: '.3rem .7rem', borderRadius: 6, border: '1px solid rgba(167,139,250,.35)', background: 'rgba(167,139,250,.1)', color: '#a78bfa', fontSize: '.75rem', fontWeight: 600, cursor: busyId === post.id ? 'wait' : 'pointer' }}>
-                    ✨ AI Rewrite
-                  </button>
-                </div>
+                <div style={{ color: '#555', fontSize: '.7rem', fontWeight: 600, textTransform: 'uppercase', marginBottom: 8 }}>Final copy (edit freely)</div>
                 <input value={draft.title} onChange={(e) => setDraft(post.id, { title: e.target.value })} placeholder="Final title" style={{ ...inp, marginBottom: 8 }} />
-                <textarea value={draft.body} onChange={(e) => setDraft(post.id, { body: e.target.value })} placeholder="Final body" rows={5} style={{ ...inp, resize: 'vertical', marginBottom: 10 }} />
+                <div style={{ marginBottom: 10 }}>
+                  <BodyEditor
+                    value={draft.body || ''}
+                    onChange={(v) => setDraft(post.id, { body: v })}
+                    tools={ADMIN_BODY_TOOLS}
+                    maxLength={60000}
+                    minHeight={200}
+                    placeholder="Final body"
+                    textareaStyle={inp}
+                  />
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <BlogSeoPanel
+                    secret={secret}
+                    onSessionExpired={onSessionExpired}
+                    postId={post.id}
+                    authorName={post.author_name}
+                    title={draft.title || ''}
+                    body={draft.body || ''}
+                    seo={draft.seo || {}}
+                    onSeoChange={(patch) => setSeo(post.id, patch)}
+                    onEnhanced={({ title, body }) => setDraft(post.id, { title, body })}
+                    disabled={busyId === post.id}
+                  />
+                </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <button disabled={busyId === post.id || !draft.title?.trim() || !draft.body?.trim()} onClick={() => review(post, 'approved')}
@@ -1940,8 +1985,9 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
   const [category, setCategory] = useState(BLOG_CATEGORIES[0].id)
   const [imageKeys, setImageKeys] = useState([])
   const [uploading, setUploading] = useState(false)
-  const [rewriting, setRewriting] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  const [seo, setSeoState] = useState({ slug: '', focus_keyword: '', meta_description: '', image_alt: '' })
+  const setSeo = (patch) => setSeoState((s) => ({ ...s, ...patch }))
   const [msg, setMsg] = useState('')
   const [posts, setPosts] = useState([])
   const [loadingPosts, setLoadingPosts] = useState(true)
@@ -1964,12 +2010,18 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
 
   const uploadImage = async (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     if (imageKeys.length >= 2) { setMsg('Maximum 2 images.'); return }
+    if (!title.trim()) { setMsg('Write the title first: the image file is named after it.'); return }
+    const problem = validateBlogImage(file)
+    if (problem) { setMsg(problem); return }
     setUploading(true); setMsg('')
     try {
       const form = new FormData()
       form.append('file', file)
+      form.append('title', title.trim())
+      form.append('author_name', 'Tunefry')
       const res = await fetch(`${BASE}/admin/blog/images`, { method: 'POST', headers: { 'X-Admin-Secret': secret }, body: form })
       if (res.status === 403) { onSessionExpired(); return }
       if (!res.ok) {
@@ -1983,24 +2035,6 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
 
   const removeImage = (idx) => setImageKeys((keys) => keys.filter((_, i) => i !== idx))
 
-  const rewrite = async () => {
-    if (!title.trim() || !body.trim()) { setMsg('Write a title and body first.'); return }
-    setRewriting(true); setMsg('')
-    try {
-      const res = await fetch(`${BASE}/admin/blog/rewrite`, {
-        method: 'POST', headers: { 'X-Admin-Secret': secret, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, body }),
-      })
-      if (res.status === 403) { onSessionExpired(); return }
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}))
-        throw new Error(errText(b.detail, 'Rewrite failed'))
-      }
-      const data = await res.json()
-      setTitle(data.title); setBody(data.body)
-    } catch (e) { setMsg(e.message) } finally { setRewriting(false) }
-  }
-
   const publish = async () => {
     if (!title.trim() || !body.trim()) { setMsg('Title and body are required.'); return }
     if (imageKeys.length === 0) { setMsg('At least 1 image is required.'); return }
@@ -2008,14 +2042,19 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
     try {
       const res = await fetch(`${BASE}/admin/blog/tunefry`, {
         method: 'POST', headers: { 'X-Admin-Secret': secret, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ final_title: title.trim(), final_body: body.trim(), category, cover_image_keys: imageKeys }),
+        body: JSON.stringify({
+          final_title: title.trim(), final_body: body.trim(), category, cover_image_keys: imageKeys, ...seoPayload(seo),
+        }),
       })
       if (res.status === 403) { onSessionExpired(); return }
       if (!res.ok) {
         const b = await res.json().catch(() => ({}))
-        throw new Error(errText(b.detail, 'Publish failed'))
+        const err = blogSaveError(b.detail, 'Publish failed')
+        if (err.suggestion) setSeo({ slug: err.suggestion })
+        throw new Error(err.message)
       }
       setTitle(''); setBody(''); setImageKeys([]); setCategory(BLOG_CATEGORIES[0].id)
+      setSeoState({ slug: '', focus_keyword: '', meta_description: '', image_alt: '' })
       setMsg('Published!')
       loadPosts()
       setTimeout(() => setMsg(''), 3000)
@@ -2042,7 +2081,7 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
     outline: 'none', width: '100%', boxSizing: 'border-box',
   }
 
-  const busy = uploading || rewriting || publishing
+  const busy = uploading || publishing
 
   return (
     <div>
@@ -2050,7 +2089,15 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
         <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: '1rem' }}>Compose Tunefry Post</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} style={inp} />
-          <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} rows={6} style={{ ...inp, resize: 'vertical' }} />
+          <BodyEditor
+            value={body}
+            onChange={setBody}
+            tools={ADMIN_BODY_TOOLS}
+            maxLength={60000}
+            minHeight={220}
+            placeholder="Body"
+            textareaStyle={inp}
+          />
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {BLOG_CATEGORIES.map((c) => (
@@ -2062,7 +2109,10 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
           </div>
 
           <div>
-            <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', marginBottom: 6 }}>Images ({imageKeys.length}/2)</div>
+            <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Images ({imageKeys.length}/2) · WebP only</div>
+            <div style={{ color: '#6b7280', fontSize: '.72rem', marginBottom: 6 }}>
+              {WEBP_HINT} Files are saved as <code style={{ color: '#9ca3af' }}>tunefry-{'{title}'}-blog-xxxxxx.webp</code>{title.trim() ? '' : ' (enter the title first)'}.
+            </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {imageKeys.map((key, i) => (
                 <div key={key} style={{ position: 'relative' }}>
@@ -2071,19 +2121,28 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
                 </div>
               ))}
               {imageKeys.length < 2 && (
-                <label style={{ width: 90, height: 70, border: '1px dashed #2a2a2a', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '.75rem', cursor: 'pointer' }}>
+                <label title={title.trim() ? 'Add a WebP image' : 'Enter the title first'}
+                  style={{ width: 90, height: 70, border: '1px dashed #2a2a2a', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '.75rem', cursor: title.trim() ? 'pointer' : 'not-allowed', opacity: title.trim() ? 1 : 0.5 }}>
                   {uploading ? '…' : '+ Add'}
-                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={uploadImage} disabled={busy} />
+                  <input type="file" accept={BLOG_IMAGE_ACCEPT} style={{ display: 'none' }} onChange={uploadImage} disabled={busy || !title.trim()} />
                 </label>
               )}
             </div>
           </div>
 
+          <BlogSeoPanel
+            secret={secret}
+            onSessionExpired={onSessionExpired}
+            authorName="Tunefry"
+            title={title}
+            body={body}
+            seo={seo}
+            onSeoChange={setSeo}
+            onEnhanced={(d) => { setTitle(d.title); setBody(d.body) }}
+            disabled={busy}
+          />
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button disabled={busy} onClick={rewrite}
-              style={{ padding: '.55rem 1rem', borderRadius: 8, border: '1px solid rgba(167,139,250,.35)', background: 'rgba(167,139,250,.1)', color: '#a78bfa', fontSize: '.82rem', fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
-              {rewriting ? 'Rewriting…' : '✨ AI Rewrite'}
-            </button>
             <button disabled={busy} onClick={publish}
               style={{ padding: '.55rem 1.2rem', borderRadius: 8, border: 'none', background: busy ? '#1a1a1a' : 'linear-gradient(135deg,#ff6b2b,#ff4500)', color: busy ? '#444' : '#fff', fontSize: '.85rem', fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
               {publishing ? 'Publishing…' : 'Publish'}

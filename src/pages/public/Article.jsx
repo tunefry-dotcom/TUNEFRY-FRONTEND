@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getPostBySlug, getRelatedPosts } from '../../lib/blog'
 import { API_BASE } from '../../lib/config'
 import { useInitialData } from '../../ssr/InitialData'
 import Seo from '../../seo/Seo'
 import { SITE_URL } from '../../seo/head'
+import BlogBody from '../../components/blog/BlogBody'
+import { blogImageAlt } from '../../lib/blogImage'
 import '../../styles/article.css'
 
 const CATEGORY_LABELS = {
@@ -38,13 +40,19 @@ function truncate(text, max) {
   return clean.slice(0, clean.lastIndexOf(' ', max - 1) > 0 ? clean.lastIndexOf(' ', max - 1) : max - 1) + '…'
 }
 
+function heroAlt(post) {
+  return post.image_alt || blogImageAlt(post.author_name, post.title)
+}
+
 function articleSeo(post, slug) {
   const path = `/article/${slug}`
   const url = `${SITE_URL}${path}`
   const image = post.cover_image_keys?.[0] || post.cover_image_key
   const imageUrl = image ? `${API_BASE}/blog/assets/${image}` : undefined
   const isTunefry = post.author_type === 'tunefry'
-  const description = truncate(post.excerpt || post.body, 155)
+  // The admin-written meta description wins; the excerpt is already markdown-free.
+  const description = truncate(post.meta_description || post.excerpt || post.body, 160)
+  const modified = post.updated_at && post.published_at && post.updated_at > post.published_at ? post.updated_at : post.published_at
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -53,8 +61,10 @@ function articleSeo(post, slug) {
         '@id': `${url}#article`,
         headline: truncate(post.title, 110),
         description,
-        ...(imageUrl ? { image: [imageUrl] } : {}),
-        ...(post.published_at ? { datePublished: post.published_at, dateModified: post.published_at } : {}),
+        ...(imageUrl ? { image: [{ '@type': 'ImageObject', url: imageUrl, caption: heroAlt(post) }] } : {}),
+        ...(post.published_at ? { datePublished: post.published_at, dateModified: modified } : {}),
+        ...(post.focus_keyword ? { keywords: post.focus_keyword } : {}),
+        ...(CATEGORY_LABELS[post.category] ? { articleSection: CATEGORY_LABELS[post.category] } : {}),
         author: {
           '@type': isTunefry ? 'Organization' : 'Person',
           name: post.author_name || (isTunefry ? 'Tunefry Team' : 'Tunefry Artist'),
@@ -85,6 +95,7 @@ function articleSeo(post, slug) {
 
 export default function Article() {
   const { slug } = useParams()
+  const navigate = useNavigate()
   const [progress, setProgress] = useState(0)
   // On a server-rendered visit the post (or its absence) is already loaded.
   const ssr = useInitialData('article')
@@ -102,6 +113,11 @@ export default function Article() {
       .catch(() => { if (!cancelled) setPost(null) })
     return () => { cancelled = true }
   }, [slug])
+
+  // An old URL followed in the app (the server answers these with a 301).
+  useEffect(() => {
+    if (post && post.slug && post.slug !== slug) navigate(`/article/${post.slug}`, { replace: true })
+  }, [post, slug, navigate])
 
   useEffect(() => {
     if (!post || ssrHit) return
@@ -166,22 +182,26 @@ export default function Article() {
     )
   }
 
-  const paragraphs = (post.body || '').split('\n\n').filter((p) => p.trim())
   const secondImageKey = post.cover_image_keys?.[1]
   const heroImageKey = post.cover_image_keys?.[0]
   const byline = post.author_name || (post.author_type === 'tunefry' ? 'Tunefry Team' : 'Artist')
   const related3 = related.slice(0, 3)
   const related6 = related.slice(3, 6)
+  const inlineImage = secondImageKey ? (
+    <figure className="art-inline-figure">
+      <img src={`${API_BASE}/blog/assets/${secondImageKey}`} alt={`${heroAlt(post)} (2)`} loading="lazy" decoding="async" width="1200" height="675" />
+    </figure>
+  ) : null
 
   return (
     <>
-      <Seo {...articleSeo(post, slug)} />
+      <Seo {...articleSeo(post, post.slug || slug)} />
 
       {/* ===================== READING PROGRESS ===================== */}
       <div className="art-progress" style={{ width: `${progress}%` }} />
 
       {/* ===================== BREADCRUMB ===================== */}
-      <div className="breadcrumb au">
+      <div className="breadcrumb art-breadcrumb au">
         <Link to="/daily-public">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
           Tunefry Daily
@@ -220,22 +240,31 @@ export default function Article() {
       {/* ===================== HERO IMAGE ===================== */}
       {heroImageKey && (
         <div className="art-hero-img au">
-          <img src={`${API_BASE}/blog/assets/${heroImageKey}`} alt={post.title} />
+          <figure className="art-hero-figure">
+            <img
+              className="art-hero-photo"
+              src={`${API_BASE}/blog/assets/${heroImageKey}`}
+              alt={heroAlt(post)}
+              width="1200"
+              height="675"
+              fetchpriority="high"
+              decoding="async"
+            />
+            {/* Brand tag over the image (CSS only: the file itself stays clean). */}
+            <span className="art-hero-badge" aria-hidden="true">
+              <img src="/tunefry-logo.png" alt="" width="65" height="22" />
+            </span>
+          </figure>
         </div>
       )}
 
       {/* ===================== ARTICLE WRAP ===================== */}
-      <div className={`art-wrap${related3.length === 0 ? ' no-aside' : ''}`}>
+      <div className="art-wrap">
 
         {/* MAIN CONTENT */}
         <div className="art-main au">
           <div className="prose">
-            {paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-            {secondImageKey && paragraphs.length > 0 && (
-              <img src={`${API_BASE}/blog/assets/${secondImageKey}`} alt="" style={{ width: '100%', borderRadius: 12, margin: '24px 0' }} />
-            )}
+            <BlogBody text={post.body || ''} inlineImage={inlineImage} />
           </div>
         </div>
 

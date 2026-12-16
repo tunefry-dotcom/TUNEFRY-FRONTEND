@@ -4,6 +4,8 @@ import { useAuth } from '../../context/AuthContext'
 import {
   getCategories, getCreditStatus, uploadBlogImage, submitArticle, buyCreditPack,
 } from '../../lib/blog'
+import { BLOG_IMAGE_ACCEPT, WEBP_HINT, validateBlogImage } from '../../lib/blogImage'
+import BodyEditor from '../../components/blog/BodyEditor'
 import '../../styles/ai-blog.css'
 
 const FALLBACK_CATEGORIES = [
@@ -12,8 +14,6 @@ const FALLBACK_CATEGORIES = [
   { id: 'informative', label: 'Informative' },
   { id: 'success_story', label: 'Success Story' },
 ]
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 export default function AiBlog() {
   const { user } = useAuth()
@@ -45,12 +45,12 @@ export default function AiBlog() {
   function handleImageChange(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setImageError('Please choose a JPEG, PNG, or WebP image.')
-      return
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setImageError('Image must be under 5 MB.')
+    const problem = validateBlogImage(file)
+    if (problem) {
+      setImageError(problem)
+      setImageFile(null)
+      setImagePreview(null)
+      e.target.value = ''
       return
     }
     setImageError('')
@@ -74,7 +74,7 @@ export default function AiBlog() {
     setFormError('')
     setSubmitting(true)
     try {
-      const { key } = await uploadBlogImage(imageFile)
+      const { key } = await uploadBlogImage(imageFile, trimmedTitle)
       await submitArticle({
         title: trimmedTitle,
         body: trimmedBody,
@@ -162,8 +162,18 @@ export default function AiBlog() {
             </div>
 
             <div className="blog-form-group" style={{ gridColumn: '1/-1' }}>
-              <label className="blog-form-label">Article Body *</label>
-              <textarea className="blog-form-input" style={{ minHeight: '180px', resize: 'vertical', fontFamily: 'var(--font-body)' }} value={body} onChange={(e) => setBody(e.target.value)} maxLength={20000} placeholder="Write your draft here — don't worry about polish, we'll take care of that." />
+              <label className="blog-form-label" htmlFor="blog-body">Article Body *</label>
+              <BodyEditor
+                id="blog-body"
+                value={body}
+                onChange={setBody}
+                tools={['h2']}
+                maxLength={20000}
+                textareaClassName="blog-form-input"
+                textareaStyle={{ fontFamily: 'var(--font-body)' }}
+                placeholder="Write your draft here — don't worry about polish, we'll take care of that."
+                hint="Tip: put a section title on its own line, click it and press H2 to make it a sub-heading. 2–4 sub-headings help readers and Google."
+              />
             </div>
 
             <div className="blog-form-group" style={{ gridColumn: '1/-1' }}>
@@ -176,9 +186,10 @@ export default function AiBlog() {
             </div>
 
             <div className="blog-form-group" style={{ gridColumn: '1/-1' }}>
-              <label className="blog-form-label">Cover Image *</label>
-              <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="blog-form-input" onChange={handleImageChange} />
-              {imageError && <p style={{ fontSize: '12px', color: '#f87171', margin: 0 }}>{imageError}</p>}
+              <label className="blog-form-label" htmlFor="blog-cover">Cover Image * <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>(WebP only)</span></label>
+              <input id="blog-cover" ref={imageInputRef} type="file" accept={BLOG_IMAGE_ACCEPT} className="blog-form-input" onChange={handleImageChange} aria-describedby="blog-cover-hint" />
+              <p id="blog-cover-hint" style={{ fontSize: '11.5px', color: 'var(--text-secondary)', margin: 0 }}>{WEBP_HINT} We name the file after you and your title, which helps it show up in Google Images.</p>
+              {imageError && <p role="alert" style={{ fontSize: '12px', color: '#f87171', margin: 0 }}>{imageError}</p>}
               {imagePreview && (
                 <img src={imagePreview} alt="Cover preview" style={{ marginTop: '10px', maxHeight: '160px', borderRadius: '10px', border: '0.5px solid var(--border-subtle)' }} />
               )}

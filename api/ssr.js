@@ -5,7 +5,13 @@ import { renderPage } from '../server/render.js'
 
 export default async function handler(req, res) {
   try {
-    const { status, cacheControl, html } = await renderPage(req.url || '/')
+    const { status, cacheControl, html, redirect } = await renderPage(req.url || '/')
+    if (redirect) {
+      res.statusCode = status
+      res.setHeader('Location', redirect)
+      res.setHeader('Cache-Control', cacheControl)
+      return res.end()
+    }
     res.statusCode = status
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.setHeader('Cache-Control', cacheControl)

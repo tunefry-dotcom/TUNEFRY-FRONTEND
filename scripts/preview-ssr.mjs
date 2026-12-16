@@ -53,7 +53,11 @@ createServer(async (req, res) => {
     return res.end('Not found')
   }
   if (rule.dest === '/api/ssr') {
-    const { status, cacheControl, html } = await renderPage(req.url)
+    const { status, cacheControl, html, redirect } = await renderPage(req.url)
+    if (redirect) {
+      res.writeHead(status, { Location: redirect, 'Cache-Control': cacheControl })
+      return res.end()
+    }
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cacheControl, 'X-Render': 'ssr' })
     return res.end(html)
   }
