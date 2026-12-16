@@ -2143,7 +2143,7 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
                 <BlogPostEditor
                   key={p.id} post={p} secret={secret} onSessionExpired={onSessionExpired}
                   onCancel={() => setEditingId(null)}
-                  onSaved={(updated) => { setPosts((ps) => ps.map((x) => (x.id === updated.id ? updated : x))); setEditingId(null); setMsg('Saved. Public pages refresh within about 5 minutes.'); setTimeout(() => setMsg(''), 4000) }}
+                  onSaved={(updated) => { setPosts((ps) => ps.map((x) => (x.id === updated.id ? updated : x))); setEditingId(null); setMsg('Saved. Public pages refresh within about a minute.'); setTimeout(() => setMsg(''), 4000) }}
                 />
               )}
             </div>

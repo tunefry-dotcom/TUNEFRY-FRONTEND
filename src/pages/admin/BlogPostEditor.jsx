@@ -107,11 +107,11 @@ export default function BlogPostEditor({ post, secret, onSessionExpired, onSaved
           Cancel
         </button>
         {post.slug && (
-          <a href={`/article/${post.slug}`} target="_blank" rel="noreferrer" style={{ color: '#ff8a4c', fontSize: '.78rem' }}>View live article ↗</a>
+          <a href={`/article/${post.slug}?fresh=${Date.now()}`} target="_blank" rel="noreferrer" style={{ color: '#ff8a4c', fontSize: '.78rem' }}>View live article ↗</a>
         )}
         {msg && <span style={{ color: '#f87171', fontSize: '.82rem' }}>{msg}</span>}
       </div>
-      <div style={{ color: '#6b7280', fontSize: '.72rem' }}>Edits appear on the public site within about 5 minutes. The artist is not notified.</div>
+      <div style={{ color: '#6b7280', fontSize: '.72rem' }}>Edits appear on the public site within about a minute (the View live article link always shows the newest copy). The artist is not notified.</div>
     </div>
   )
 }
