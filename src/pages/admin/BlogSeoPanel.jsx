@@ -21,8 +21,9 @@ function errText(detail, fallback) {
    compose form. `seo` = { slug, focus_keyword, meta_description, image_alt };
    AI Enhance rewrites title/body through onEnhanced and fills the SEO fields. */
 export default function BlogSeoPanel({
-  secret, onSessionExpired, postId, authorName, title, body, seo, onSeoChange, onEnhanced, disabled,
+  secret, onSessionExpired, postId, authorName, title, body, seo, onSeoChange, onEnhanced, disabled, lockSlug = false, currentSlug = '',
 }) {
+  const [suggestedSlug, setSuggestedSlug] = useState('')
   const [enhancing, setEnhancing] = useState(false)
   const [error, setError] = useState('')
   const [slugState, setSlugState] = useState({ status: 'idle', suggestion: '' })
@@ -68,7 +69,13 @@ export default function BlogSeoPanel({
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(errText(data.detail, 'AI Enhance failed'))
       onEnhanced({ title: data.title, body: data.body })
-      onSeoChange({ slug: data.slug, focus_keyword: data.focus_keyword, meta_description: data.meta_description })
+      // A live post keeps its URL: offer the new slug instead of queueing a change.
+      if (lockSlug) {
+        setSuggestedSlug(data.slug && data.slug !== currentSlug ? data.slug : '')
+        onSeoChange({ focus_keyword: data.focus_keyword, meta_description: data.meta_description })
+      } else {
+        onSeoChange({ slug: data.slug, focus_keyword: data.focus_keyword, meta_description: data.meta_description })
+      }
     } catch (e) { setError(e.message) } finally { setEnhancing(false) }
   }
 
@@ -78,7 +85,7 @@ export default function BlogSeoPanel({
   })
   const passed = checks.filter((c) => c.ok).length
   const slugNote = {
-    idle: 'Leave empty to build it from the artist name and title.',
+    idle: lockSlug ? 'Leave as is to keep the live URL.' : 'Leave empty to build it from the artist name and title.',
     invalid: 'Lowercase letters, numbers and hyphens only.',
     checking: 'Checking…',
     free: 'Available.',
@@ -112,7 +119,7 @@ export default function BlogSeoPanel({
           <input
             value={seo.slug || ''}
             onChange={(e) => onSeoChange({ slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
-            onBlur={() => seo.slug && onSeoChange({ slug: normalizeSlug(seo.slug) })}
+            onBlur={() => seo.slug && seo.slug !== currentSlug && onSeoChange({ slug: normalizeSlug(seo.slug) })}
             placeholder="artist-name-title-words-blog"
             style={{ ...inp, fontFamily: 'ui-monospace, monospace', fontSize: '.8rem' }}
             maxLength={120}
@@ -127,6 +134,22 @@ export default function BlogSeoPanel({
             </button></>
           )}
         </div>
+        {lockSlug && (
+          <div style={{ fontSize: '.72rem', marginTop: 4, color: '#EAB308' }}>
+            This post is live. Changing the URL makes the old one redirect (301) to the new one. Leave it unless you need to.
+            {normalizeSlug(seo.slug || '') !== currentSlug && currentSlug && (
+              <> <button type="button" onClick={() => onSeoChange({ slug: currentSlug })}
+                style={{ background: 'none', border: 'none', color: '#ff8a4c', cursor: 'pointer', fontSize: '.72rem', padding: 0, textDecoration: 'underline' }}>Keep current URL</button></>
+            )}
+          </div>
+        )}
+        {lockSlug && suggestedSlug && suggestedSlug !== seo.slug && (
+          <div style={{ fontSize: '.72rem', marginTop: 4, color: '#9ca3af' }}>
+            AI suggests <code style={{ color: '#d1d5db' }}>{suggestedSlug}</code>{' '}
+            <button type="button" onClick={() => { onSeoChange({ slug: suggestedSlug }); setSuggestedSlug('') }}
+              style={{ background: 'none', border: 'none', color: '#ff8a4c', cursor: 'pointer', fontSize: '.72rem', padding: 0, textDecoration: 'underline' }}>Use this</button>
+          </div>
+        )}
       </div>
 
       <div>

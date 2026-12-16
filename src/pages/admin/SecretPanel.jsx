@@ -4,7 +4,9 @@ import { API_BASE as BASE } from '../../lib/config.js'
 import ReviewsManager from './ReviewsManager'
 import BlogSeoPanel from './BlogSeoPanel'
 import BodyEditor from '../../components/blog/BodyEditor'
-import { BLOG_IMAGE_ACCEPT, WEBP_HINT, validateBlogImage } from '../../lib/blogImage'
+import BlogImagePicker from './BlogImagePicker'
+import BlogPostEditor from './BlogPostEditor'
+import { ADMIN_BODY_TOOLS, BLOG_CATEGORIES, blogSaveError, seoPayload, wasEdited } from '../../lib/blogAdmin.js'
 const STORAGE_KEY = 'tunefry_admin_secret'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -1723,31 +1725,19 @@ function AnnouncementsView({ secret, onSessionExpired }) {
 }
 
 // ── Tunefry Daily (blog) view ────────────────────────────────────────────────
-const BLOG_CATEGORIES = [
-  { id: 'artist_journey', label: 'Artist Journey' },
-  { id: 'song_release', label: 'Song Release' },
-  { id: 'informative', label: 'Informative' },
-  { id: 'success_story', label: 'Success Story' },
-]
-
-const ADMIN_BODY_TOOLS = ['h2', 'ul', 'ol', 'table']
-
-// The fields every blog save sends besides title/body (empty → server default).
-function seoPayload(seo) {
-  const out = {}
-  if (seo?.slug?.trim()) out.slug = seo.slug.trim()
-  if (seo?.focus_keyword !== undefined) out.focus_keyword = seo.focus_keyword
-  if (seo?.meta_description !== undefined) out.meta_description = seo.meta_description
-  if (seo?.image_alt !== undefined) out.image_alt = seo.image_alt
-  return out
-}
-
-// 409 slug_taken carries a free alternative: offer it instead of a dead end.
-function blogSaveError(detail, fallback) {
-  if (detail && detail.error === 'slug_taken') {
-    return { message: `That URL slug is already used. Try ${detail.suggestion}.`, suggestion: detail.suggestion }
-  }
-  return { message: errText(detail, fallback) }
+function PostRowButtons({ post, editing, busy, onEdit, onDelete }) {
+  return (
+    <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+      <button type="button" disabled={busy} onClick={onEdit}
+        style={{ padding: '.4rem .75rem', borderRadius: 7, border: '1px solid rgba(255,107,43,.35)', background: editing ? 'rgba(255,107,43,.18)' : 'rgba(255,107,43,.08)', color: '#ff8a4c', fontSize: '.78rem', fontWeight: 600, cursor: 'pointer' }}>
+        {editing ? 'Close' : 'Edit'}
+      </button>
+      <button type="button" disabled={busy} onClick={onDelete}
+        style={{ padding: '.4rem .75rem', borderRadius: 7, border: '1px solid rgba(248,113,113,.3)', background: 'rgba(248,113,113,.08)', color: '#f87171', fontSize: '.78rem', fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
+        {busy ? '…' : 'Delete'}
+      </button>
+    </div>
+  )
 }
 
 function BlogView({ secret, onSessionExpired }) {
@@ -1787,6 +1777,7 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
   const [draftById, setDraftById] = useState({})
   const [noteById, setNoteById] = useState({})
   const [busyId, setBusyId] = useState(null)
+  const [editingId, setEditingId] = useState(null)
 
   const load = useCallback(() => {
     setLoading(true); setError('')
@@ -1900,7 +1891,7 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
         const pending = post.status === 'pending'
         const badgeColor = post.status === 'approved' ? '#22C55E' : post.status === 'declined' ? '#f87171' : '#EAB308'
         return (
-          <div key={post.id} style={{ background: pending ? '#111' : '#0c0c0c', border: `1px solid ${pending ? '#242424' : '#1a1a1a'}`, borderRadius: 12, padding: '1.1rem 1.25rem', opacity: pending ? 1 : 0.6 }}>
+          <div key={post.id} style={{ background: pending ? '#111' : '#0c0c0c', border: `1px solid ${pending ? '#242424' : '#1a1a1a'}`, borderRadius: 12, padding: '1.1rem 1.25rem', opacity: pending || editingId === post.id ? 1 : 0.6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 10 }}>
               <div>
                 <div style={{ color: '#e5e7eb', fontSize: '.9rem', fontWeight: 600 }}>{post.author_name || post.author_email}</div>
@@ -1966,11 +1957,26 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
                 {post.admin_note && (
                   <div style={{ color: '#9ca3af', fontSize: '.75rem', fontStyle: 'italic', flex: 1 }}>"{post.admin_note}"</div>
                 )}
-                <button disabled={busyId === post.id} onClick={() => deletePost(post)}
-                  style={{ padding: '.4rem .75rem', borderRadius: 7, border: '1px solid rgba(248,113,113,.3)', background: 'rgba(248,113,113,.08)', color: '#f87171', fontSize: '.78rem', fontWeight: 600, cursor: busyId === post.id ? 'wait' : 'pointer', flexShrink: 0 }}>
-                  {busyId === post.id ? '…' : 'Delete'}
-                </button>
+                {post.status === 'approved' && wasEdited(post) && (
+                  <div style={{ color: '#6b7280', fontSize: '.72rem', flex: 1 }}>Edited {new Date(post.updated_at).toLocaleString()}</div>
+                )}
+                {post.status === 'approved'
+                  ? <div style={{ marginLeft: 'auto' }}><PostRowButtons post={post} editing={editingId === post.id} busy={busyId === post.id}
+                      onEdit={() => setEditingId(editingId === post.id ? null : post.id)} onDelete={() => deletePost(post)} /></div>
+                  : (
+                    <button disabled={busyId === post.id} onClick={() => deletePost(post)}
+                      style={{ marginLeft: 'auto', padding: '.4rem .75rem', borderRadius: 7, border: '1px solid rgba(248,113,113,.3)', background: 'rgba(248,113,113,.08)', color: '#f87171', fontSize: '.78rem', fontWeight: 600, cursor: busyId === post.id ? 'wait' : 'pointer', flexShrink: 0 }}>
+                      {busyId === post.id ? '…' : 'Delete'}
+                    </button>
+                  )}
               </div>
+            )}
+            {post.status === 'approved' && editingId === post.id && (
+              <BlogPostEditor
+                key={post.id} post={post} secret={secret} onSessionExpired={onSessionExpired}
+                onCancel={() => setEditingId(null)}
+                onSaved={(updated) => { setPosts((ps) => ps.map((x) => (x.id === updated.id ? updated : x))); setEditingId(null) }}
+              />
             )}
           </div>
         )
@@ -1992,6 +1998,7 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
   const [posts, setPosts] = useState([])
   const [loadingPosts, setLoadingPosts] = useState(true)
   const [busyId, setBusyId] = useState(null)
+  const [editingId, setEditingId] = useState(null)
 
   const loadPosts = useCallback(() => {
     setLoadingPosts(true)
@@ -2007,33 +2014,6 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
   }, [secret, onSessionExpired])
 
   useEffect(() => { loadPosts() }, [loadPosts])
-
-  const uploadImage = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    if (imageKeys.length >= 2) { setMsg('Maximum 2 images.'); return }
-    if (!title.trim()) { setMsg('Write the title first: the image file is named after it.'); return }
-    const problem = validateBlogImage(file)
-    if (problem) { setMsg(problem); return }
-    setUploading(true); setMsg('')
-    try {
-      const form = new FormData()
-      form.append('file', file)
-      form.append('title', title.trim())
-      form.append('author_name', 'Tunefry')
-      const res = await fetch(`${BASE}/admin/blog/images`, { method: 'POST', headers: { 'X-Admin-Secret': secret }, body: form })
-      if (res.status === 403) { onSessionExpired(); return }
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}))
-        throw new Error(errText(b.detail, 'Upload failed'))
-      }
-      const { key } = await res.json()
-      setImageKeys((keys) => [...keys, key])
-    } catch (e) { setMsg(e.message) } finally { setUploading(false) }
-  }
-
-  const removeImage = (idx) => setImageKeys((keys) => keys.filter((_, i) => i !== idx))
 
   const publish = async () => {
     if (!title.trim() || !body.trim()) { setMsg('Title and body are required.'); return }
@@ -2108,27 +2088,11 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
             ))}
           </div>
 
-          <div>
-            <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Images ({imageKeys.length}/2) · WebP only</div>
-            <div style={{ color: '#6b7280', fontSize: '.72rem', marginBottom: 6 }}>
-              {WEBP_HINT} Files are saved as <code style={{ color: '#9ca3af' }}>tunefry-{'{title}'}-blog-xxxxxx.webp</code>{title.trim() ? '' : ' (enter the title first)'}.
-            </div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {imageKeys.map((key, i) => (
-                <div key={key} style={{ position: 'relative' }}>
-                  <img src={`${BASE}/blog/assets/${key}`} alt="" style={{ width: 90, height: 70, objectFit: 'cover', borderRadius: 6 }} />
-                  <button onClick={() => removeImage(i)} style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: '50%', border: 'none', background: '#f87171', color: '#fff', fontSize: '.7rem', cursor: 'pointer', lineHeight: 1 }}>×</button>
-                </div>
-              ))}
-              {imageKeys.length < 2 && (
-                <label title={title.trim() ? 'Add a WebP image' : 'Enter the title first'}
-                  style={{ width: 90, height: 70, border: '1px dashed #2a2a2a', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '.75rem', cursor: title.trim() ? 'pointer' : 'not-allowed', opacity: title.trim() ? 1 : 0.5 }}>
-                  {uploading ? '…' : '+ Add'}
-                  <input type="file" accept={BLOG_IMAGE_ACCEPT} style={{ display: 'none' }} onChange={uploadImage} disabled={busy || !title.trim()} />
-                </label>
-              )}
-            </div>
-          </div>
+          <BlogImagePicker
+            secret={secret} onSessionExpired={onSessionExpired}
+            keys={imageKeys} onChange={setImageKeys} title={title}
+            disabled={publishing} onBusy={setUploading}
+          />
 
           <BlogSeoPanel
             secret={secret}
@@ -2147,29 +2111,41 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
               style={{ padding: '.55rem 1.2rem', borderRadius: 8, border: 'none', background: busy ? '#1a1a1a' : 'linear-gradient(135deg,#ff6b2b,#ff4500)', color: busy ? '#444' : '#fff', fontSize: '.85rem', fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
               {publishing ? 'Publishing…' : 'Publish'}
             </button>
-            {msg && <span style={{ color: msg === 'Published!' ? '#4ade80' : '#f87171', fontSize: '.82rem' }}>{msg}</span>}
+            {msg && <span style={{ color: msg === 'Published!' || msg.startsWith('Saved') ? '#4ade80' : '#f87171', fontSize: '.82rem' }}>{msg}</span>}
           </div>
         </div>
       </div>
 
       <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: '1rem' }}>Published Tunefry Posts</div>
+      {msg.startsWith('Saved') && <div style={{ color: '#4ade80', fontSize: '.8rem', marginBottom: 10 }}>{msg}</div>}
       {loadingPosts && <div style={{ color: '#6b7280', fontSize: '.85rem' }}>Loading…</div>}
       {!loadingPosts && posts.length === 0 && <div style={{ color: '#555', fontSize: '.85rem' }}>No Tunefry posts published yet.</div>}
       {posts.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 720 }}>
           {posts.map((p) => (
-            <div key={p.id} style={{ background: '#111', border: '1px solid #1a1a1a', borderRadius: 10, padding: '1rem 1.25rem', display: 'flex', gap: 12, alignItems: 'center' }}>
-              {p.cover_image_keys?.[0] && (
-                <img src={`${BASE}/blog/assets/${p.cover_image_keys[0]}`} alt="" style={{ width: 60, height: 45, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
-              )}
-              <div style={{ flex: 1 }}>
-                <div style={{ color: '#f0f0f0', fontSize: '.9rem', fontWeight: 600 }}>{p.final_title}</div>
-                <div style={{ color: '#555', fontSize: '.75rem', marginTop: 2 }}>{BLOG_CATEGORIES.find((c) => c.id === p.category)?.label || p.category} · {p.published_at ? new Date(p.published_at).toLocaleString() : ''}</div>
+            <div key={p.id} style={{ background: '#111', border: `1px solid ${editingId === p.id ? 'rgba(255,107,43,.3)' : '#1a1a1a'}`, borderRadius: 10, padding: '1rem 1.25rem' }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                {p.cover_image_keys?.[0] && (
+                  <img src={`${BASE}/blog/assets/${p.cover_image_keys[0]}`} alt="" style={{ width: 60, height: 45, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
+                )}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ color: '#f0f0f0', fontSize: '.9rem', fontWeight: 600 }}>{p.final_title}</div>
+                  <div style={{ color: '#555', fontSize: '.75rem', marginTop: 2 }}>
+                    {BLOG_CATEGORIES.find((c) => c.id === p.category)?.label || p.category} · {p.published_at ? new Date(p.published_at).toLocaleString() : ''}
+                    {wasEdited(p) && <> · Edited {new Date(p.updated_at).toLocaleString()}</>}
+                  </div>
+                  {p.slug && <div style={{ color: '#444', fontSize: '.7rem', marginTop: 2, fontFamily: 'ui-monospace, monospace', overflow: 'hidden', textOverflow: 'ellipsis' }}>/article/{p.slug}</div>}
+                </div>
+                <PostRowButtons post={p} editing={editingId === p.id} busy={busyId === p.id}
+                  onEdit={() => setEditingId(editingId === p.id ? null : p.id)} onDelete={() => deletePost(p)} />
               </div>
-              <button disabled={busyId === p.id} onClick={() => deletePost(p)}
-                style={{ padding: '.4rem .75rem', borderRadius: 7, border: '1px solid rgba(248,113,113,.3)', background: 'rgba(248,113,113,.08)', color: '#f87171', fontSize: '.78rem', fontWeight: 600, cursor: busyId === p.id ? 'wait' : 'pointer', flexShrink: 0 }}>
-                {busyId === p.id ? '…' : 'Delete'}
-              </button>
+              {editingId === p.id && (
+                <BlogPostEditor
+                  key={p.id} post={p} secret={secret} onSessionExpired={onSessionExpired}
+                  onCancel={() => setEditingId(null)}
+                  onSaved={(updated) => { setPosts((ps) => ps.map((x) => (x.id === updated.id ? updated : x))); setEditingId(null); setMsg('Saved. Public pages refresh within about 5 minutes.'); setTimeout(() => setMsg(''), 4000) }}
+                />
+              )}
             </div>
           ))}
         </div>

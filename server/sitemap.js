@@ -67,7 +67,7 @@ export function buildSitemap(staticRoutes, posts, reviews = []) {
   const urls = staticRoutes.map((p) => `  <url><loc>${xml(SITE_URL + p)}</loc></url>`)
   for (const post of posts) {
     if (!post?.slug) continue
-    const lastmod = post.published_at ? `<lastmod>${xml(day(post.published_at))}</lastmod>` : ''
+    const lastmod = (post.updated_at || post.published_at) ? `<lastmod>${xml(day(post.updated_at || post.published_at))}</lastmod>` : ''
     urls.push(`  <url><loc>${xml(`${SITE_URL}/article/${encodeURIComponent(post.slug)}`)}</loc>${lastmod}</url>`)
   }
   for (const r of reviews) {
