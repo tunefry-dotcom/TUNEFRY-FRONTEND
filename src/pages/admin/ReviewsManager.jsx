@@ -78,10 +78,12 @@ function RatingField({ value, onChange }) {
 
 const emptyDraft = { spotify_url: '', artist_name: '', artist_spotify_url: '', genre: '', city: '', role: '', review_text: '', rating: 5 }
 
-function AddForm({ kind, secret, onCreated, onError }) {
+function AddForm({ kind, secret, onCreated, onUpdated, onError }) {
   const [draft, setDraft] = useState({ ...emptyDraft, rating: kind === 'quote' ? 5 : null })
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState('')
+  const [videoFile, setVideoFile] = useState(null)
+  const [progress, setProgress] = useState(null)
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }))
   const isShowcase = kind === 'showcase'
 
@@ -100,18 +102,46 @@ function AddForm({ kind, secret, onCreated, onError }) {
     }
   }
 
+  const pickVideo = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!videoExt(file)) return onError(new Error('Video must be MP4, WebM or MOV.'))
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) return onError(new Error(`Video must be ${MAX_VIDEO_MB} MB or smaller.`))
+    setVideoFile(file)
+  }
+
+  const reset = () => {
+    setDraft({ ...emptyDraft, rating: kind === 'quote' ? 5 : null })
+    setPreview(null)
+    setVideoFile(null)
+  }
+
   const create = async () => {
     setBusy('create')
+    let row
     try {
-      const row = await adminCreateReview(secret, { kind, ...draft, spotify_url: draft.spotify_url.trim() })
+      row = await adminCreateReview(secret, { kind, ...draft, spotify_url: draft.spotify_url.trim() })
       onCreated(row)
-      setDraft({ ...emptyDraft, rating: kind === 'quote' ? 5 : null })
-      setPreview(null)
     } catch (e) {
       onError(e)
-    } finally {
       setBusy('')
+      return
     }
+    // The video is named after the new card's slug, so it uploads right after the draft exists.
+    if (isShowcase && videoFile) {
+      setBusy('video')
+      setProgress(0)
+      try {
+        const duration = await readVideoDuration(videoFile)
+        onUpdated(await adminUploadReviewVideo(secret, row.id, videoFile, duration, setProgress))
+      } catch (e) {
+        onError(new Error(`Card saved as a draft, but the video upload failed: ${e?.message || 'unknown error'}. Use "Upload testimonial video" on the card to retry.`))
+      }
+      setProgress(null)
+    }
+    reset()
+    setBusy('')
   }
 
   return (
@@ -144,11 +174,39 @@ function AddForm({ kind, secret, onCreated, onError }) {
             </div>
           </div>
           <ReviewFields kind={kind} values={draft} set={set} />
+          {isShowcase && (
+            <div style={{ marginTop: 10 }}>
+              <span style={label}>Testimonial video</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <label style={{ ...btn, display: 'inline-block', opacity: busy ? 0.5 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
+                  <input type="file" accept={VIDEO_ACCEPT} style={{ display: 'none' }} onChange={pickVideo} />
+                  {videoFile ? 'Choose a different video' : 'Choose video'}
+                </label>
+                {videoFile ? (
+                  <span style={{ color: '#9ca3af', fontSize: '.78rem' }}>
+                    <code style={{ color: '#f0f0f0' }}>{videoFile.name}</code> · {(videoFile.size / 1024 / 1024).toFixed(1)} MB
+                    {!busy && <button onClick={() => setVideoFile(null)} style={{ ...btn, padding: '.2rem .5rem', marginLeft: 8 }}>Remove</button>}
+                  </span>
+                ) : (
+                  <span style={{ color: '#555', fontSize: '.76rem' }}>MP4 recommended, up to {MAX_VIDEO_MB} MB. Saved with an SEO name like artist-name-tunefry-review.mp4.</span>
+                )}
+              </div>
+              {progress !== null && (
+                <div style={{ height: 4, background: '#222', borderRadius: 2, marginTop: 8, overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.round(progress * 100)}%`, height: '100%', background: '#ff6b2b', transition: 'width .2s' }} />
+                </div>
+              )}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
-            <button onClick={create} disabled={busy === 'create' || !draft.artist_name.trim()} style={primaryBtn}>
-              {busy === 'create' ? 'Saving…' : 'Create (as draft)'}
+            <button onClick={create} disabled={!!busy || !draft.artist_name.trim()} style={primaryBtn}>
+              {busy === 'create' ? 'Saving…' : busy === 'video' ? `Uploading video ${Math.round((progress || 0) * 100)}%…` : videoFile ? 'Create draft + upload video' : 'Create (as draft)'}
             </button>
-            <span style={hint}>{isShowcase ? 'Next: upload the testimonial video, then publish.' : 'Publish it from the list below.'}</span>
+            <span style={hint}>
+              {isShowcase
+                ? (videoFile ? 'Then publish it from the card below.' : 'You can also add the video later from the card below.')
+                : 'Publish it from the list below.'}
+            </span>
           </div>
         </div>
       )}
@@ -431,7 +489,7 @@ export default function ReviewsManager({ secret, onSessionExpired, kind }) {
           onError={onError}
         />
       ))}
-      <AddForm kind={kind} secret={secret} onCreated={(row) => setRows((rs) => [...rs, row])} onError={onError} />
+      <AddForm kind={kind} secret={secret} onCreated={(row) => setRows((rs) => [...rs, row])} onUpdated={replace} onError={onError} />
     </div>
   )
 }
