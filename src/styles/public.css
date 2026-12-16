@@ -934,6 +934,7 @@
 .row-card {
   display: flex; background: var(--s1); border: 0.5px solid var(--bd); border-radius: 14px;
   overflow: hidden; cursor: pointer; transition: border-color .25s;
+  color: inherit; text-decoration: none;
 }
 .row-card:hover { border-color: var(--bd2); }
 .row-card-img { width: 160px; height: 120px; align-self: flex-start; background: var(--s2); flex-shrink: 0; overflow: hidden; }

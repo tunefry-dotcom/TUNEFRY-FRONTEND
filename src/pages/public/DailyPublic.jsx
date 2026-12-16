@@ -218,7 +218,7 @@ export default function DailyPublic() {
               <div className="sec-label au">Latest articles</div>
               <div className="row-cards au">
                 {posts.map((post) => (
-                  <div key={post.id} className="row-card" onClick={() => navigate(`/article/${post.slug}`)}>
+                  <Link key={post.id} to={`/article/${post.slug}`} className="row-card">
                     <div className="row-card-img">
                       {post.cover_image_key && <img src={`${API_BASE}/blog/assets/${post.cover_image_key}`} alt={post.title} />}
                     </div>
@@ -236,7 +236,7 @@ export default function DailyPublic() {
                         <span className="row-card-read">Read Article &rarr;</span>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </>
