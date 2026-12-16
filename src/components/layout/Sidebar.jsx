@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 const NAV_ITEMS = [
   {
-    path: '/',
+    path: '/dashboard',
     label: 'Overview',
     icon: (
       <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -112,7 +112,7 @@ export default function Sidebar({ isOpen, onClose }) {
               <NavLink
                 key={item.path}
                 to={item.path}
-                end={item.path === '/'}
+                end={item.path === '/dashboard'}
                 className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                 onClick={onClose}
               >

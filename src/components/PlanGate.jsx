@@ -30,7 +30,7 @@ export default function PlanGate({ feature, title = 'This feature', children }) 
               <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
               Choose Plan
             </button>
-            <button className="plan-gate-btn ghost" onClick={() => navigate('/')}>
+            <button className="plan-gate-btn ghost" onClick={() => navigate('/dashboard')}>
               Back to Overview
             </button>
           </div>
@@ -68,7 +68,7 @@ export default function PlanGate({ feature, title = 'This feature', children }) 
             <svg viewBox="0 0 24 24"><polyline points="17 11 12 6 7 11" /><line x1="12" y1="6" x2="12" y2="18" /></svg>
             View Plans &amp; Upgrade
           </button>
-          <button className="plan-gate-btn ghost" onClick={() => navigate('/')}>
+          <button className="plan-gate-btn ghost" onClick={() => navigate('/dashboard')}>
             Back to Overview
           </button>
         </div>

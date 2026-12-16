@@ -37,6 +37,9 @@
 .au.au-d3 { transition-delay: 0.24s; }
 .au.au-d4 { transition-delay: 0.32s; }
 .au.au-d5 { transition-delay: 0.40s; }
+/* Above the fold, the server-rendered hero is visible from the first paint
+   instead of waiting for JavaScript to fade it in (better LCP). */
+.pub-page section:first-of-type .au { opacity: 1; transform: none; transition: none; }
 .au.vis   { opacity: 1; transform: translateY(0); }
 
 /* ── SHARED BUTTONS ── */

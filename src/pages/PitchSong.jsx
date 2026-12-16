@@ -63,7 +63,7 @@ export default function PitchSong() {
         </div>
         <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800 }}>Pitch Request Submitted!</div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 14, maxWidth: 420, lineHeight: 1.6 }}>Your song, pitch, and Drive link are ready for internal review. We'll be in touch soon.</p>
-        <Link to="/" className="btn btn-primary" style={{ textDecoration: 'none', marginTop: 8 }}>Back to Overview</Link>
+        <Link to="/dashboard" className="btn btn-primary" style={{ textDecoration: 'none', marginTop: 8 }}>Back to Overview</Link>
       </div>
     )
   }
@@ -78,7 +78,7 @@ export default function PitchSong() {
       <div className="page-header animate-in animate-in-delay-1">
         <h1 className="page-title">Pitch Your Song</h1>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
         </div>
       </div>
 

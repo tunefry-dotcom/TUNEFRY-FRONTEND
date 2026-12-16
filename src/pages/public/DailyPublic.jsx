@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCategories, getPosts } from '../../lib/blog'
 import { API_BASE } from '../../lib/config'
+import { useInitialData } from '../../ssr/InitialData'
 
 function useScrollReveal(deps) {
   useEffect(() => {
@@ -43,7 +44,8 @@ const TOPICS = ['Royalties', 'Spotify', 'Distribution', 'Playlist Pitching', 'Ji
 
 function formatDate(iso) {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  // Fixed time zone so the server and the browser print the same date (hydration).
+  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Kolkata' })
 }
 
 function AuthorBadge({ authorType }) {
@@ -54,21 +56,35 @@ function AuthorBadge({ authorType }) {
 export default function DailyPublic() {
   const navigate = useNavigate()
 
-  const [categories, setCategories] = useState(FALLBACK_CATEGORIES)
+  // Server-rendered visits arrive with page 1 of "All", the categories and the
+  // full post list (for Featured / Popular) already loaded.
+  const ssr = useInitialData('daily')
+  const ssrList = useRef(ssr?.list ?? null)
+  const [categories, setCategories] = useState(
+    Array.isArray(ssr?.categories) && ssr.categories.length ? ssr.categories : FALLBACK_CATEGORIES,
+  )
   const [category, setCategory] = useState(null) // null = All
   const [page, setPage] = useState(1)
-  const [listData, setListData] = useState(undefined) // undefined = loading, null = error
-  const [allPosts, setAllPosts] = useState([])
+  const [listData, setListData] = useState(ssr?.list ?? undefined) // undefined = loading, null = error
+  const [allPosts, setAllPosts] = useState(ssr?.allPosts ?? [])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
 
   useScrollReveal([listData, allPosts])
 
   useEffect(() => {
+    if (ssr?.categories?.length) return
     getCategories().then((list) => { if (Array.isArray(list) && list.length) setCategories(list) }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
+    // The server already loaded the default view (All, page 1, no search).
+    if (ssrList.current && !category && !search && page === 1) {
+      ssrList.current = null
+      return
+    }
+    ssrList.current = null
     let cancelled = false
     setListData(undefined)
     getPosts({ category: category || undefined, q: search || undefined, page, perPage: PER_PAGE })
@@ -81,6 +97,7 @@ export default function DailyPublic() {
   // Featured / Popular sections client-side — the backend has no is_featured
   // / is_popular query param, only the category filter.
   useEffect(() => {
+    if (ssr?.allPosts?.length) return
     let cancelled = false
     async function loadAll() {
       try {

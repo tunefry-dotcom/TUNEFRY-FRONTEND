@@ -146,7 +146,7 @@ export default function Checkout() {
     <>
       {/* NAV */}
       <nav className={'nav' + (scrolled ? ' scrolled' : '')} id="nav">
-        <Link to="/home" className="nav-logo">
+        <Link to="/" className="nav-logo">
           <img src="PHOTOS/tunefry-logo.png" alt="Tunefry" style={{ height: '38px', width: 'auto', display: 'block', objectFit: 'contain' }} />
         </Link>
         <Link to="/pricing" className="nav-back">

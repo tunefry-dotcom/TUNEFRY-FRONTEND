@@ -1,0 +1,25 @@
+# Tunefry
+
+> Tunefry (Tunefry Artist Services Pvt. Ltd.) is a music distribution platform for independent artists and labels in India. It delivers releases to 100+ streaming platforms including Spotify, Apple Music, YouTube Music and JioSaavn, and offers playlist pitching, YouTube Content ID, caller tunes (CRBT) and catalogue transfer.
+
+Plans and prices change; the pricing page is authoritative.
+
+## Core pages
+- [Home](https://www.tunefry.com/): overview of Tunefry's distribution service
+- [Pricing and plans](https://www.tunefry.com/pricing): Free (75% royalties), Single Song ₹299 per song (85%), Starter ₹999/year (90%), and Single Artist ₹1,599/year, Double Artist ₹2,999/year and Label ₹6,999/year (100% royalties)
+- [Distribution](https://www.tunefry.com/distribution): releasing music to streaming stores
+- [Artist services](https://www.tunefry.com/services): all services in one place
+- [Playlist pitching and marketing](https://www.tunefry.com/playlist-pitching)
+- [YouTube Content ID](https://www.tunefry.com/content-id)
+- [Caller tunes (CRBT)](https://www.tunefry.com/callertune)
+- [Song transfer](https://www.tunefry.com/song-transfer): moving a catalogue from another distributor
+- [Refer and earn](https://www.tunefry.com/refer-earn-public)
+- [Contact](https://www.tunefry.com/contact): support@tunefry.com
+
+## Guides
+- [Tunefry Daily](https://www.tunefry.com/daily-public): articles on distribution, royalties and promotion for independent artists in India; individual articles live at https://www.tunefry.com/article/<slug> and are all listed in https://www.tunefry.com/sitemap.xml
+
+## Policies
+- [Terms of Service](https://www.tunefry.com/terms)
+- [Privacy Policy](https://www.tunefry.com/privacy)
+- [Refund Policy](https://www.tunefry.com/refund)

@@ -53,7 +53,7 @@ export default function Help() {
       <div className="page-header">
         <h1 className="page-title">Help Center</h1>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
         </div>
       </div>
 

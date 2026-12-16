@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import '../../styles/home-page.css'
 import { getHomeContent } from '../../lib/home'
+import { useInitialData } from '../../ssr/InitialData'
 import { DIWALI_OFFER_ACTIVE, DIWALI_PCT, DIWALI_LABEL, offerAmount } from '../../data/plans'
 
 function useScrollReveal() {
@@ -131,7 +132,9 @@ export default function Home() {
   const [ytId, setYtId] = useState(null)
   const [faqOpen, setFaqOpen] = useState(null)
   const [flipped, setFlipped] = useState({})
-  const [homeContent, setHomeContent] = useState(null)
+  // Server-rendered visits arrive with the home content already loaded.
+  const ssrHome = useInitialData('home')
+  const [homeContent, setHomeContent] = useState(ssrHome ?? null)
   const acRef = useRef(null)
   const drag = useRef({ on: false, startX: 0, scrollLeft: 0 })
 
@@ -139,7 +142,9 @@ export default function Home() {
   const displayYtCards = homeContent?.yt_testimonials?.length > 0 ? homeContent.yt_testimonials : YT_CARDS
 
   useEffect(() => {
+    if (ssrHome) return
     getHomeContent().then((data) => { if (data) setHomeContent(data) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Lock body scroll when lightbox is open
@@ -484,7 +489,7 @@ export default function Home() {
           </div>
           <div style={{ marginTop: '36px' }} className="au">
             <Link
-              to="/"
+              to="/song-transfer"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: '8px',
                 background: 'var(--or)', color: '#fff', padding: '13px 28px',

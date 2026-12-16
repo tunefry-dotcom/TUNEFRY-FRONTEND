@@ -10,8 +10,8 @@ export default function AlbumUpload() {
           <h1 className="page-title">Album Upload</h1>
         </div>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Back</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Back</Link>
         </div>
       </div>
 

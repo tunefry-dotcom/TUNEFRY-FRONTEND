@@ -276,7 +276,7 @@ export default function NewAlbum() {
           try { localStorage.setItem(`tf_new_artist_${user?.id}`, 'used') } catch { /* private */ }
         }
         setSubmitting(false)
-        navigate('/', { state: { successMsg: 'New Album Submission' } })
+        navigate('/dashboard', { state: { successMsg: 'New Album Submission' } })
       })
       .catch((err) => {
         alert(submissionErrorMessage(err, fd))
@@ -301,7 +301,7 @@ export default function NewAlbum() {
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>Create your full album release with complete metadata and tracks.</p>
         </div>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline">&#8592; Back to Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline">&#8592; Back to Overview</Link>
         </div>
       </div>
 

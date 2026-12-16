@@ -343,7 +343,7 @@ export default function TransferAlbum() {
           try { localStorage.setItem(`tf_new_artist_${user?.id}`, 'used'); } catch { /* private */ }
         }
         setSubmitting(false);
-        navigate('/', { state: { successMsg: 'Album Transfer Request' } });
+        navigate('/dashboard', { state: { successMsg: 'Album Transfer Request' } });
       })
       .catch((err) => {
         alert(submissionErrorMessage(err, fd));
@@ -786,7 +786,7 @@ export default function TransferAlbum() {
           </p>
         </div>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline">&#8592; Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline">&#8592; Overview</Link>
         </div>
       </div>
 

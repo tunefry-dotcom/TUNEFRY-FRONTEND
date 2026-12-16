@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { signup as apiSignup } from '../../lib/auth'
+import Seo from '../../seo/Seo'
+import { metaFor } from '../../seo/meta'
 
 export default function Signup() {
   const [searchParams] = useSearchParams()
@@ -44,6 +46,7 @@ export default function Signup() {
 
   return (
     <div className="auth-page">
+      <Seo {...metaFor('/signup')} />
       <div className="auth-bg-orbs" aria-hidden="true">
         <div className="auth-orb auth-orb-1" />
         <div className="auth-orb auth-orb-2" />
@@ -51,7 +54,7 @@ export default function Signup() {
 
       <div className="auth-container">
         <div className="auth-logo-wrap">
-          <Link to="/home">
+          <Link to="/">
             <img src="/tunefry-logo.png" alt="Tunefry" className="auth-logo" />
           </Link>
         </div>

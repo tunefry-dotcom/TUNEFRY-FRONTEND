@@ -109,7 +109,7 @@ export default function ClaimRemoval() {
         return res.ok ? res.json() : res.json().then(function (e) { throw e })
       })
       .then(function () {
-        navigate('/', { state: { successMsg: 'Claim Removal Request' } })
+        navigate('/dashboard', { state: { successMsg: 'Claim Removal Request' } })
         setSongName('')
         setArtistName('')
         setYoutubeLink('')
@@ -131,7 +131,7 @@ export default function ClaimRemoval() {
       <div className="page-header">
         <h1 className="page-title">Claim Removal</h1>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
         </div>
       </div>
 

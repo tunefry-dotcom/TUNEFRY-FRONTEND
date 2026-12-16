@@ -1,5 +1,69 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/client",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/ssr.js": { "includeFiles": "dist/server/**", "maxDuration": 15 },
+    "api/sitemap.js": { "maxDuration": 15 }
+  },
+  "redirects": [
+    { "source": "/home", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+
+    { "source": "/", "destination": "/api/ssr" },
+    { "source": "/article/:slug", "destination": "/api/ssr" },
+    { "source": "/daily-public", "destination": "/api/ssr" },
+    { "source": "/signup", "destination": "/api/ssr" },
+
+    { "source": "/dashboard", "destination": "/app-shell.html" },
+    { "source": "/releases", "destination": "/app-shell.html" },
+    { "source": "/releases/:id", "destination": "/app-shell.html" },
+    { "source": "/connect", "destination": "/app-shell.html" },
+    { "source": "/refer", "destination": "/app-shell.html" },
+    { "source": "/profile", "destination": "/app-shell.html" },
+    { "source": "/instalink", "destination": "/app-shell.html" },
+    { "source": "/claim-removal", "destination": "/app-shell.html" },
+    { "source": "/profile-mismatch", "destination": "/app-shell.html" },
+    { "source": "/plan", "destination": "/app-shell.html" },
+    { "source": "/daily", "destination": "/app-shell.html" },
+    { "source": "/daily/:path*", "destination": "/app-shell.html" },
+    { "source": "/help", "destination": "/app-shell.html" },
+    { "source": "/help/:path*", "destination": "/app-shell.html" },
+    { "source": "/stats", "destination": "/app-shell.html" },
+    { "source": "/marketplace", "destination": "/app-shell.html" },
+    { "source": "/withdraw", "destination": "/app-shell.html" },
+    { "source": "/upload/:path*", "destination": "/app-shell.html" },
+    { "source": "/submission-rules", "destination": "/app-shell.html" },
+    { "source": "/pitch-song", "destination": "/app-shell.html" },
+    { "source": "/checkout", "destination": "/app-shell.html" },
+    { "source": "/secret-panel", "destination": "/app-shell.html" },
+
+    { "source": "/((?!api/|assets/).*)", "destination": "/api/ssr" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    }
   ]
 }

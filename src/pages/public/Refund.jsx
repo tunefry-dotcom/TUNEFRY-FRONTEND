@@ -5,7 +5,7 @@ export default function Refund() {
     <>
       <div className="legal-hero">
         <div className="legal-hero-inner">
-          <div className="breadcrumb"><Link to="/home">Home</Link> &nbsp;/&nbsp; Refund Policy</div>
+          <div className="breadcrumb"><Link to="/">Home</Link> &nbsp;/&nbsp; Refund Policy</div>
           <h1>Refund Policy</h1>
           <div className="meta">Last updated: May 2026 &nbsp;&middot;&nbsp; Tunefry Artist Services Pvt. Ltd.</div>
         </div>

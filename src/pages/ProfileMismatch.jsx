@@ -63,7 +63,7 @@ export default function ProfileMismatch() {
       .then((res) => (res.ok ? res.json() : res.json().then((e) => { throw e; })))
       .then(() => {
         setSubmitting(false);
-        navigate('/', { state: { successMsg: 'Profile Mismatch Report' } });
+        navigate('/dashboard', { state: { successMsg: 'Profile Mismatch Report' } });
         setSectionName('');
         setSectionLink('');
         setPlatform('');
@@ -88,7 +88,7 @@ export default function ProfileMismatch() {
       <div className="page-header animate-in animate-in-delay-1">
         <h1 className="page-title">Profile Mismatch</h1>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
         </div>
       </div>
 

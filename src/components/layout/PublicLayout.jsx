@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom'
 import '../../styles/public.css'
+import Seo from '../../seo/Seo'
+import { metaFor } from '../../seo/meta'
+import { useAuth } from '../../context/AuthContext'
 
 function Logo() {
   return (
-    <Link to="/home" className="nav-logo">
+    <Link to="/" className="nav-logo">
       <img src="/tunefry-logo.png" alt="Tunefry" style={{ height: '38px', width: 'auto', display: 'block', objectFit: 'contain' }} />
     </Link>
   )
@@ -22,6 +25,9 @@ export default function PublicLayout() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  // undefined while the session check runs (and always on the server), so the
+  // logged-out buttons render first and hydration matches the server HTML.
+  const { user } = useAuth()
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 20)
@@ -62,20 +68,25 @@ export default function PublicLayout() {
   }, [location.pathname])
 
   const navLinks = [
-    { to: '/home', label: 'Home' },
+    { to: '/', label: 'Home', end: true },
     { to: '/daily-public', label: 'Tunefry Daily' },
     { to: '/services', label: 'Artist Services' },
     { to: '/pricing', label: 'Pricing' },
   ]
 
+  // Static public pages get their title/description/canonical from seo/meta.js.
+  // Dynamic pages (articles, 404) render their own <Seo>.
+  const routeMeta = metaFor(location.pathname)
+
   return (
     <div className="pub-page">
+      {routeMeta && <Seo {...routeMeta} />}
       {/* ── NAV ── */}
       <nav className={`pub-nav${scrolled ? ' scrolled' : ''}`}>
         <Logo />
         <div className="nav-ctr">
-          {navLinks.map(({ to, label }) => (
-            <NavLink key={to} to={to} className={({ isActive }) => isActive ? 'act' : ''}>
+          {navLinks.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? 'act' : ''}>
               {label}
             </NavLink>
           ))}
@@ -84,8 +95,14 @@ export default function PublicLayout() {
           </NavLink>
         </div>
         <div className="nav-rt">
-          <Link to="/login" className="btn-ghost">Log in</Link>
-          <Link to="/signup" className="btn-or">Start Distributing</Link>
+          {user ? (
+            <Link to="/dashboard" className="btn-or">Go to Dashboard</Link>
+          ) : (
+            <>
+              <Link to="/login" className="btn-ghost">Log in</Link>
+              <Link to="/signup" className="btn-or">Start Distributing</Link>
+            </>
+          )}
         </div>
         <button
           className={`nav-ham${menuOpen ? ' open' : ''}`}
@@ -98,8 +115,8 @@ export default function PublicLayout() {
 
       {/* ── MOBILE MENU ── */}
       <div className={`pub-mob-menu${menuOpen ? ' open' : ''}`}>
-        {navLinks.map(({ to, label }) => (
-          <NavLink key={to} to={to} className={({ isActive }) => isActive ? 'act' : ''}>
+        {navLinks.map(({ to, label, end }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? 'act' : ''}>
             {label}
           </NavLink>
         ))}
@@ -107,8 +124,14 @@ export default function PublicLayout() {
           Refer &amp; Earn
         </NavLink>
         <div className="mob-btns">
-          <Link to="/login" className="btn-ghost">Log in</Link>
-          <Link to="/signup" className="btn-or">Start Distributing</Link>
+          {user ? (
+            <Link to="/dashboard" className="btn-or">Go to Dashboard</Link>
+          ) : (
+            <>
+              <Link to="/login" className="btn-ghost">Log in</Link>
+              <Link to="/signup" className="btn-or">Start Distributing</Link>
+            </>
+          )}
         </div>
       </div>
 
@@ -141,7 +164,7 @@ export default function PublicLayout() {
           </div>
           <div className="footer-col">
             <h4>Quick Links</h4>
-            <Link to="/home">Home</Link>
+            <Link to="/">Home</Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/services">Artist Services</Link>
             <Link to="/daily-public">Tunefry Daily</Link>

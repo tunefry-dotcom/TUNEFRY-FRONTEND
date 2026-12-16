@@ -69,7 +69,7 @@ export default function InstaLink() {
     })
       .then((res) => (res.ok ? res.json() : res.json().then((e) => { throw e })))
       .then(() => {
-        navigate('/', { state: { successMsg: 'Instagram Link Request' } })
+        navigate('/dashboard', { state: { successMsg: 'Instagram Link Request' } })
         setInstagramUrl('')
         setFacebookUrl('')
         setSongName('')
@@ -92,7 +92,7 @@ export default function InstaLink() {
       <div className="page-header">
         <h1 className="page-title">Link Instagram</h1>
         <div className="page-header-actions">
-          <Link to="/" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
+          <Link to="/dashboard" className="btn btn-outline" style={{ textDecoration: 'none' }}>← Overview</Link>
         </div>
       </div>
 

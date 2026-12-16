@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getPostBySlug, getRelatedPosts } from '../../lib/blog'
 import { API_BASE } from '../../lib/config'
+import { useInitialData } from '../../ssr/InitialData'
+import Seo from '../../seo/Seo'
+import { SITE_URL } from '../../seo/head'
 import '../../styles/article.css'
 
 const CATEGORY_LABELS = {
@@ -20,7 +23,8 @@ const CATEGORY_TAG_CLASS = {
 
 function formatDate(iso) {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  // Fixed time zone so the server and the browser print the same date (hydration).
+  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Kolkata' })
 }
 
 function AuthorBadge({ authorType }) {
@@ -28,13 +32,68 @@ function AuthorBadge({ authorType }) {
   return <span className={`tag ${isTunefry ? 'tag-tunefry' : 'tag-artist'}`}>{isTunefry ? 'Tunefry' : 'Artist'}</span>
 }
 
+function truncate(text, max) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim()
+  if (clean.length <= max) return clean
+  return clean.slice(0, clean.lastIndexOf(' ', max - 1) > 0 ? clean.lastIndexOf(' ', max - 1) : max - 1) + '…'
+}
+
+function articleSeo(post, slug) {
+  const path = `/article/${slug}`
+  const url = `${SITE_URL}${path}`
+  const image = post.cover_image_keys?.[0] || post.cover_image_key
+  const imageUrl = image ? `${API_BASE}/blog/assets/${image}` : undefined
+  const isTunefry = post.author_type === 'tunefry'
+  const description = truncate(post.excerpt || post.body, 155)
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BlogPosting',
+        '@id': `${url}#article`,
+        headline: truncate(post.title, 110),
+        description,
+        ...(imageUrl ? { image: [imageUrl] } : {}),
+        ...(post.published_at ? { datePublished: post.published_at, dateModified: post.published_at } : {}),
+        author: {
+          '@type': isTunefry ? 'Organization' : 'Person',
+          name: post.author_name || (isTunefry ? 'Tunefry Team' : 'Tunefry Artist'),
+        },
+        publisher: { '@id': `${SITE_URL}/#organization` },
+        mainEntityOfPage: url,
+        inLanguage: 'en-IN',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Tunefry Daily', item: `${SITE_URL}/daily-public` },
+          { '@type': 'ListItem', position: 3, name: truncate(post.title, 110), item: url },
+        ],
+      },
+    ],
+  }
+  return {
+    title: `${truncate(post.title, 60)} | Tunefry Daily`,
+    description,
+    path,
+    image: imageUrl,
+    type: 'article',
+    jsonLd,
+  }
+}
+
 export default function Article() {
   const { slug } = useParams()
   const [progress, setProgress] = useState(0)
-  const [post, setPost] = useState(undefined) // undefined = loading, null = not found
-  const [related, setRelated] = useState([])
+  // On a server-rendered visit the post (or its absence) is already loaded.
+  const ssr = useInitialData('article')
+  const ssrHit = ssr && ssr.slug === slug ? ssr : null
+  const [post, setPost] = useState(ssrHit ? ssrHit.post : undefined) // undefined = loading, null = not found
+  const [related, setRelated] = useState(ssrHit ? ssrHit.related : [])
 
   useEffect(() => {
+    if (ssrHit) return
     let cancelled = false
     setPost(undefined)
     setRelated([])
@@ -45,7 +104,7 @@ export default function Article() {
   }, [slug])
 
   useEffect(() => {
-    if (!post) return
+    if (!post || ssrHit) return
     let cancelled = false
     getRelatedPosts(slug, 6)
       .then((list) => { if (!cancelled) setRelated(Array.isArray(list) ? list : []) })
@@ -100,6 +159,7 @@ export default function Article() {
   if (post === null) {
     return (
       <div className="au" style={{ padding: '80px 0', textAlign: 'center' }}>
+        <Seo title="Article not found | Tunefry Daily" description="This article could not be found." robots="noindex, follow" notFound />
         <p style={{ color: 'var(--t3)', fontSize: 13, marginBottom: 16 }}>This article couldn't be found.</p>
         <Link to="/daily-public" className="btn-read">Back to Tunefry Daily &rarr;</Link>
       </div>
@@ -115,6 +175,8 @@ export default function Article() {
 
   return (
     <>
+      <Seo {...articleSeo(post, slug)} />
+
       {/* ===================== READING PROGRESS ===================== */}
       <div className="art-progress" style={{ width: `${progress}%` }} />
 

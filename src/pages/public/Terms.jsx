@@ -5,7 +5,7 @@ export default function Terms() {
     <>
       <div className="legal-hero">
         <div className="legal-hero-inner">
-          <div className="breadcrumb"><Link to="/home">Home</Link> &nbsp;/&nbsp; Terms of Service</div>
+          <div className="breadcrumb"><Link to="/">Home</Link> &nbsp;/&nbsp; Terms of Service</div>
           <h1>Terms of Service</h1>
           <div className="meta">
             <span>Last updated: May 2026 &nbsp;&middot;&nbsp; Tunefry Artist Services Pvt. Ltd.</span>

@@ -1,7 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import AppLayout from './components/layout/AppLayout'
 import PublicLayout from './components/layout/PublicLayout'
 import { AuthProvider } from './context/AuthContext'
+import { InitialDataProvider } from './ssr/InitialData'
 import ProtectedRoute from './components/ProtectedRoute'
 import PlanGate from './components/PlanGate'
 import { FEATURES } from './lib/billing'
@@ -24,54 +26,62 @@ import SongTransfer from './pages/public/SongTransfer'
 import ContentId from './pages/public/ContentId'
 import Contact from './pages/public/Contact'
 import Article from './pages/public/Article'
-import Checkout from './pages/public/Checkout'
-
-import Overview from './pages/Overview'
-import Stats from './pages/Stats'
-import Marketplace from './pages/Marketplace'
-import Withdrawal from './pages/Withdrawal'
-import Releases from './pages/Releases'
-import Connect from './pages/Connect'
-import ReferEarn from './pages/ReferEarn'
-import Profile from './pages/Profile'
-import PitchSong from './pages/PitchSong'
-import InstaLink from './pages/InstaLink'
-import ClaimRemoval from './pages/ClaimRemoval'
-import ProfileMismatch from './pages/ProfileMismatch'
-import YourPlan from './pages/YourPlan'
-
-import Daily from './pages/daily/Daily'
-import AiBlog from './pages/daily/AiBlog'
-
-import ReleaseDetail from './pages/ReleaseDetail'
-import SongUpload from './pages/upload/SongUpload'
-import AlbumUpload from './pages/upload/AlbumUpload'
-import NewSong from './pages/upload/NewSong'
-import NewAlbum from './pages/upload/NewAlbum'
-import TransferSong from './pages/upload/TransferSong'
-import TransferAlbum from './pages/upload/TransferAlbum'
-import SubmissionRules from './pages/upload/SubmissionRules'
-
-import Help from './pages/help/Help'
-import HelpAccount from './pages/help/HelpAccount'
-import HelpDistribution from './pages/help/HelpDistribution'
-import HelpRoyalties from './pages/help/HelpRoyalties'
-import HelpTechnical from './pages/help/HelpTechnical'
+import NotFound from './pages/public/NotFound'
 
 import Login from './pages/auth/Login'
 import Signup from './pages/auth/Signup'
 import ForgotPassword from './pages/auth/ForgotPassword'
-import SecretPanel from './pages/admin/SecretPanel'
 
-export default function App() {
+// Logged-in app pages only ever render in the browser (SPA shell), so they are
+// code-split to keep the server-rendered public pages' JavaScript small.
+const Checkout = lazy(() => import('./pages/public/Checkout'))
+
+const Overview = lazy(() => import('./pages/Overview'))
+const Stats = lazy(() => import('./pages/Stats'))
+const Marketplace = lazy(() => import('./pages/Marketplace'))
+const Withdrawal = lazy(() => import('./pages/Withdrawal'))
+const Releases = lazy(() => import('./pages/Releases'))
+const Connect = lazy(() => import('./pages/Connect'))
+const ReferEarn = lazy(() => import('./pages/ReferEarn'))
+const Profile = lazy(() => import('./pages/Profile'))
+const PitchSong = lazy(() => import('./pages/PitchSong'))
+const InstaLink = lazy(() => import('./pages/InstaLink'))
+const ClaimRemoval = lazy(() => import('./pages/ClaimRemoval'))
+const ProfileMismatch = lazy(() => import('./pages/ProfileMismatch'))
+const YourPlan = lazy(() => import('./pages/YourPlan'))
+
+const Daily = lazy(() => import('./pages/daily/Daily'))
+const AiBlog = lazy(() => import('./pages/daily/AiBlog'))
+
+const ReleaseDetail = lazy(() => import('./pages/ReleaseDetail'))
+const SongUpload = lazy(() => import('./pages/upload/SongUpload'))
+const AlbumUpload = lazy(() => import('./pages/upload/AlbumUpload'))
+const NewSong = lazy(() => import('./pages/upload/NewSong'))
+const NewAlbum = lazy(() => import('./pages/upload/NewAlbum'))
+const TransferSong = lazy(() => import('./pages/upload/TransferSong'))
+const TransferAlbum = lazy(() => import('./pages/upload/TransferAlbum'))
+const SubmissionRules = lazy(() => import('./pages/upload/SubmissionRules'))
+
+const Help = lazy(() => import('./pages/help/Help'))
+const HelpAccount = lazy(() => import('./pages/help/HelpAccount'))
+const HelpDistribution = lazy(() => import('./pages/help/HelpDistribution'))
+const HelpRoyalties = lazy(() => import('./pages/help/HelpRoyalties'))
+const HelpTechnical = lazy(() => import('./pages/help/HelpTechnical'))
+
+const SecretPanel = lazy(() => import('./pages/admin/SecretPanel'))
+
+// The router comes from the entry point: BrowserRouter in entry-client.jsx,
+// StaticRouter in entry-server.jsx.
+export default function App({ initialData = null }) {
   return (
-    <BrowserRouter>
       <AuthProvider>
+      <InitialDataProvider value={initialData}>
       <ScrollToTop />
+      <Suspense fallback={null}>
       <Routes>
         {/* Public / marketing routes */}
         <Route element={<PublicLayout />}>
-          <Route path="/home" element={<Home />} />
+          <Route path="/" element={<Home />} />
           <Route path="/services" element={<Services />} />
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/daily-public" element={<DailyPublic />} />
@@ -88,7 +98,11 @@ export default function App() {
           <Route path="/content-id" element={<ContentId />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/article/:slug" element={<Article />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
+
+        {/* Old homepage URL: Vercel answers it with a permanent redirect; this covers in-app links. */}
+        <Route path="/home" element={<Navigate to="/" replace />} />
 
         {/* Auth routes — standalone, no layout */}
         <Route path="/login" element={<Login />} />
@@ -98,7 +112,7 @@ export default function App() {
 
         {/* Dashboard routes — with right panel */}
         <Route element={<ProtectedRoute><AppLayout showRightPanel /></ProtectedRoute>}>
-          <Route path="/" element={<Overview />} />
+          <Route path="/dashboard" element={<Overview />} />
           <Route path="/releases" element={<Releases />} />
           <Route path="/connect" element={<Connect />} />
           <Route path="/refer" element={<ReferEarn />} />
@@ -135,10 +149,9 @@ export default function App() {
         {/* Admin panel — standalone, secret-gated, no user auth required */}
         <Route path="/secret-panel" element={<SecretPanel />} />
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
+      </Suspense>
+      </InitialDataProvider>
       </AuthProvider>
-    </BrowserRouter>
   )
 }

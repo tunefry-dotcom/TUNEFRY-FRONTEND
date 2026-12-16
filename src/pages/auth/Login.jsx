@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { login as apiLogin } from '../../lib/auth'
 import { useAuth } from '../../context/AuthContext'
+import Seo from '../../seo/Seo'
+import { metaFor } from '../../seo/meta'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -20,7 +22,7 @@ export default function Login() {
       await apiLogin(form.email, form.password)
       const u = await refreshUser()
       if (!u) { setError('Could not establish a session. Please try again.'); return }
-      navigate('/', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -30,6 +32,7 @@ export default function Login() {
 
   return (
     <div className="auth-page">
+      <Seo {...metaFor('/login')} />
       <div className="auth-bg-orbs" aria-hidden="true">
         <div className="auth-orb auth-orb-1" />
         <div className="auth-orb auth-orb-2" />

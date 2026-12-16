@@ -320,7 +320,7 @@ export default function TransferSong() {
           try { localStorage.setItem(`tf_new_artist_${user?.id}`, 'used') } catch { /* private */ }
         }
         setSubmitting(false)
-        navigate('/', { state: { successMsg: 'Song Transfer Request' } })
+        navigate('/dashboard', { state: { successMsg: 'Song Transfer Request' } })
       })
       .catch((err) => {
         alert(submissionErrorMessage(err, fd))
@@ -337,7 +337,7 @@ export default function TransferSong() {
       <div className="page-label animate-in"><svg viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>Releases</div>
       <div className="page-header animate-in animate-in-delay-1">
         <div><h1 className="page-title">Transfer Existing Song</h1><p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>Move a released song from another distributor without losing momentum.</p></div>
-        <div className="page-header-actions"><Link to="/" className="btn btn-outline">&#8592; Overview</Link></div>
+        <div className="page-header-actions"><Link to="/dashboard" className="btn btn-outline">&#8592; Overview</Link></div>
       </div>
 
       <Link to="/submission-rules" target="_blank" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '13px 18px', background: 'rgba(242,101,34,0.07)', border: '0.5px solid rgba(242,101,34,0.22)', borderLeft: '3px solid #F26522', borderRadius: '12px', marginBottom: '20px', textDecoration: 'none', transition: 'background .2s' }} onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(242,101,34,0.11)' }} onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(242,101,34,0.07)' }}>

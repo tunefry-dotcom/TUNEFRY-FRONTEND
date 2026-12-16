@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { forgotPassword } from '../../lib/auth'
+import Seo from '../../seo/Seo'
+import { metaFor } from '../../seo/meta'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -24,6 +26,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="auth-page">
+      <Seo {...metaFor('/forgot-password')} />
       <div className="auth-bg-orbs" aria-hidden="true">
         <div className="auth-orb auth-orb-1" />
         <div className="auth-orb auth-orb-2" />

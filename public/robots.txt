@@ -1,0 +1,20 @@
+# Tunefry — https://www.tunefry.com
+User-agent: *
+Allow: /
+
+# Logged-in app (also served with a noindex shell)
+Disallow: /dashboard$
+Disallow: /upload/
+Disallow: /releases
+Disallow: /stats$
+Disallow: /withdraw$
+Disallow: /marketplace$
+Disallow: /profile$
+Disallow: /profile-mismatch$
+Disallow: /claim-removal$
+Disallow: /instalink$
+Disallow: /pitch-song$
+Disallow: /submission-rules$
+Disallow: /checkout$
+
+Sitemap: https://www.tunefry.com/sitemap.xml
