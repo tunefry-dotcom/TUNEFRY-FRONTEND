@@ -34,6 +34,7 @@
     { "source": "/help", "destination": "/app-shell" },
     { "source": "/help/:path*", "destination": "/app-shell" },
     { "source": "/stats", "destination": "/app-shell" },
+    { "source": "/stats/track", "destination": "/app-shell" },
     { "source": "/marketplace", "destination": "/app-shell" },
     { "source": "/withdraw", "destination": "/app-shell" },
     { "source": "/upload/:path*", "destination": "/app-shell" },

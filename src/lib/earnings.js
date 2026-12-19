@@ -7,9 +7,11 @@ async function getJSON(path) {
   return res.json()
 }
 
-// { total_streams, total_revenue, available_balance, songs: [...] }
-export function getEarnings() {
-  return getJSON('/earnings/me')
+// { total_streams, total_revenue, available_balance, monthly, platforms, songs, period }
+// `months` (optional) = trailing N months ending at the artist's latest data month;
+// the response then carries `period` ({ months, from, to }); null otherwise.
+export function getEarnings(months) {
+  return getJSON(months ? `/earnings/me?months=${encodeURIComponent(months)}` : '/earnings/me')
 }
 
 // { song_title, platforms: [{platform_group, streams, revenue}], monthly: [...] }

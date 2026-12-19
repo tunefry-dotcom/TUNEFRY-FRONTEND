@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import RevenueChart from '../components/charts/RevenueChart'
 import StreamsChart from '../components/charts/StreamsChart'
 import PlatformChart, { PLATFORM_COLORS } from '../components/charts/PlatformChart'
-import { getSongEarnings } from '../lib/earnings'
+import { getSongEarnings, getTrackEarnings } from '../lib/earnings'
 import { byPeriod, periodLabel } from '../lib/months'
 
 const fmtNum = (n) => (Number(n) || 0).toLocaleString('en-IN')
@@ -11,7 +11,12 @@ const fmtRs = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFra
 
 export default function ReleaseDetail() {
   const { submissionId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  // /releases/:submissionId (from Your Releases) or /stats/track?title= (from Your Tracks).
+  const trackTitle = submissionId ? null : searchParams.get('title')
+  const backTo = trackTitle != null ? '/stats' : '/releases'
+  const backLabel = trackTitle != null ? '← Stats & Revenue' : '← Your Releases'
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -20,12 +25,13 @@ export default function ReleaseDetail() {
     let alive = true
     setLoading(true)
     setError(false)
-    getSongEarnings(submissionId)
+    const req = trackTitle != null ? getTrackEarnings(trackTitle) : getSongEarnings(submissionId)
+    req
       .then((d) => { if (alive) setDetail(d) })
       .catch(() => { if (alive) setError(true) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [submissionId])
+  }, [submissionId, trackTitle])
 
   const monthly = detail?.monthly || []
   const platforms = detail?.platforms || []
@@ -34,6 +40,7 @@ export default function ReleaseDetail() {
   const totalStreams = detail?.total_streams ?? monthly.reduce((s, m) => s + (Number(m.streams) || 0), 0)
   const totalRevenue = detail?.total_revenue ?? monthly.reduce((s, m) => s + (Number(m.revenue) || 0), 0)
   const maxPlatformStreams = platforms.reduce((m, p) => Math.max(m, Number(p.streams) || 0), 0) || 1
+  const totalPlatformStreams = platforms.reduce((s, p) => s + (Number(p.streams) || 0), 0)
 
   return (
     <>
@@ -46,10 +53,10 @@ export default function ReleaseDetail() {
         <div>
           <button
             className="btn btn-sm btn-ghost"
-            onClick={() => navigate('/releases')}
+            onClick={() => navigate(backTo)}
             style={{ marginBottom: 10, fontSize: 13, padding: '4px 10px' }}
           >
-            ← Your Releases
+            {backLabel}
           </button>
           <h1 className="page-title">
             {loading ? '…' : (detail?.song_title || 'Release Detail')}
@@ -129,20 +136,22 @@ export default function ReleaseDetail() {
                   <div className="chart-canvas-wrap" style={{ width: 180, height: 180, flexShrink: 0 }}>
                     <PlatformChart platforms={platforms} hideList />
                   </div>
-                  <ul style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
+                  <ul style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14, listStyle: 'none', margin: 0, padding: 0 }}>
                     {platforms.map((p) => (
                       <li key={p.platform_group}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, marginBottom: 5 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {/* name left, revenue right — neither can wrap into the other */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: 13, marginBottom: 6 }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                             <span style={{ width: 10, height: 10, borderRadius: '50%', background: PLATFORM_COLORS[p.platform_group] ?? '#555', flexShrink: 0 }} />
-                            <span style={{ fontWeight: 600 }}>{p.platform_group}</span>
-                          </div>
-                          <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                            {fmtNum(p.streams)} streams · <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{fmtRs(p.revenue)}</span>
+                            <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{p.platform_group}</span>
                           </span>
+                          <span style={{ color: 'var(--accent)', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>{fmtRs(p.revenue)}</span>
                         </div>
                         <div style={{ height: 4, background: 'rgba(255,255,255,0.06)', borderRadius: 100 }}>
                           <div style={{ width: `${Math.max(3, (Number(p.streams) / maxPlatformStreams) * 100)}%`, height: '100%', background: `linear-gradient(90deg,#FF9A60,var(--accent))`, borderRadius: 100 }} />
+                        </div>
+                        <div style={{ marginTop: 5, fontSize: 12, color: 'var(--text-muted)' }}>
+                          {fmtNum(p.streams)} streams · {totalPlatformStreams ? Math.round((Number(p.streams) / totalPlatformStreams) * 100) : 0}%
                         </div>
                       </li>
                     ))}

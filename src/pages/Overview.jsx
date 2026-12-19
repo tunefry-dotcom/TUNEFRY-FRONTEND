@@ -1,24 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 import { API_BASE as BASE } from '../lib/config.js'
 import { getEarnings } from '../lib/earnings.js'
 import { isPitchEligible } from '../lib/pitchEligibility.js'
+import { buildVelocityBars, compactIN, periodText, RANGE_OPTIONS } from '../lib/velocity.js'
 
 const fmtNum = (n) => (n ?? 0).toLocaleString('en-IN')
 const UGC_GROUPS = new Set(['Facebook', 'TikTok'])
-
-const VELOCITY_BARS = [
-  { label: 'Spotify', height: 100, hot: false, delay: '0s' },
-  { label: 'Apple', height: 180, hot: true, delay: '0.08s' },
-  { label: 'YouTube', height: 80, hot: false, delay: '0.16s' },
-  { label: 'Amazon', height: 120, hot: false, delay: '0.24s' },
-  { label: 'Tidal', height: 70, hot: false, delay: '0.32s' },
-  { label: 'Deezer', height: 110, hot: false, delay: '0.4s' },
-  { label: 'Pandora', height: 90, hot: false, delay: '0.48s' },
-  { label: 'Other', height: 60, hot: false, delay: '0.56s' },
-]
 
 const MOBILE_ACTIONS = [
   { label: 'Song Upload', path: '/upload/song', icon: <svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="2.5"/><path d="M8 17V5l12-2"/></svg> },
@@ -42,6 +32,10 @@ export default function Overview() {
   const [pitchSongs, setPitchSongs] = useState([])
   const [toasts, setToasts] = useState([])
   const [earnings, setEarnings] = useState(null)
+  const [range, setRange] = useState('all')
+  const [refreshing, setRefreshing] = useState(false)
+  const [rangeOpen, setRangeOpen] = useState(false)
+  const rangeRef = useRef(null)
 
   // Show success toast when redirected from a form submission
   useEffect(() => {
@@ -100,15 +94,37 @@ export default function Overview() {
     return () => window.removeEventListener('focus', checkSubmissions)
   }, [user?.id, user?.email]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const rangeOpt = RANGE_OPTIONS.find((o) => o.value === range) || RANGE_OPTIONS[0]
+
   useEffect(() => {
     if (!user?.email) return
-    getEarnings().then(setEarnings).catch(() => {})
-  }, [user?.email])
+    let alive = true
+    setRefreshing(true)
+    getEarnings(rangeOpt.months)
+      .then((d) => { if (alive) setEarnings(d) })
+      .catch(() => {})
+      .finally(() => { if (alive) setRefreshing(false) })
+    return () => { alive = false }
+  }, [user?.email, rangeOpt.months])
+
+  // Close the range menu on outside click / Escape.
+  useEffect(() => {
+    if (!rangeOpen) return
+    const onDown = (e) => { if (rangeRef.current && !rangeRef.current.contains(e.target)) setRangeOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setRangeOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [rangeOpen])
 
   const distStreams = (earnings?.platforms ?? [])
     .filter(p => !UGC_GROUPS.has(p.platform_group))
     .reduce((sum, p) => sum + p.streams, 0)
   const displayStreams = ugcOn ? (earnings?.total_streams ?? 0) : distStreams
+  const streamsText = fmtNum(displayStreams)
+  const revenueText = `₹${Math.round(earnings?.total_revenue ?? 0).toLocaleString('en-IN')}`
+  const periodLabel = earnings?.period ? periodText(earnings.period) : ''
+  const velocityBars = buildVelocityBars(earnings?.platforms, { includeUgc: ugcOn })
 
   const dismissPitch = (id) => {
     const uid = user?.id || ''
@@ -149,15 +165,38 @@ export default function Overview() {
           </div>
         </div>
         <div className="page-header-actions">
-          <button className="btn btn-outline">
-            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            Last 30 Days
-          </button>
+          <div className="range-picker" ref={rangeRef}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              aria-haspopup="listbox"
+              aria-expanded={rangeOpen}
+              onClick={() => setRangeOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              {rangeOpt.label}
+            </button>
+            {rangeOpen && (
+              <ul className="range-menu" role="listbox" aria-label="Date range">
+                {RANGE_OPTIONS.map((o) => (
+                  <li key={o.value} role="option" aria-selected={o.value === range}>
+                    <button
+                      type="button"
+                      className={`range-option${o.value === range ? ' active' : ''}`}
+                      onClick={() => { setRange(o.value); setRangeOpen(false) }}
+                    >
+                      {o.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Stats Row */}
-      <div className="stats-row animate-in animate-in-delay-2">
+      <div className={`stats-row animate-in animate-in-delay-2${refreshing ? ' is-refreshing' : ''}`}>
         {/* Total Streams */}
         <div className="glass-card stat-card">
           <div className="stat-header">
@@ -166,9 +205,9 @@ export default function Overview() {
               <svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M8 17V5l12-2v12"/></svg>
             </div>
           </div>
-          <div className="stat-value">{fmtNum(displayStreams)}</div>
+          <div className="stat-value" style={{ '--chars': streamsText.length }}>{streamsText}</div>
           <div className="stat-badge neutral" style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-            All-time across all platforms
+            {periodLabel ? `${periodLabel} · all platforms` : 'All-time across all platforms'}
           </div>
           {/* UGC Toggle */}
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: '0.5px solid var(--border-subtle)' }}>
@@ -207,9 +246,9 @@ export default function Overview() {
               <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
             </div>
           </div>
-          <div className="stat-value">₹{Math.round(earnings?.total_revenue ?? 0).toLocaleString('en-IN')}</div>
+          <div className="stat-value" style={{ '--chars': revenueText.length }}>{revenueText}</div>
           <div className="stat-badge neutral" style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-            All-time estimated earnings
+            {periodLabel ? `${periodLabel} · streaming royalties` : 'All-time estimated earnings'}
           </div>
         </div>
       </div>
@@ -298,29 +337,38 @@ export default function Overview() {
       )}
 
       {/* Streaming Velocity */}
-      <div className="glass-card velocity-section animate-in animate-in-delay-3">
+      <div className={`glass-card velocity-section animate-in animate-in-delay-3${refreshing ? ' is-refreshing' : ''}`}>
         <div className="velocity-header">
           <div>
             <div className="velocity-title">Streaming Velocity</div>
-            <div className="velocity-subtitle">Real-time listener distribution across platforms</div>
+            <div className="velocity-subtitle">Where your streams come from · {periodLabel || 'all time'}</div>
           </div>
         </div>
-        <div className="velocity-chart">
-          {VELOCITY_BARS.map((b) => (
-            <div key={b.label} className="velocity-bar-wrapper">
+        {velocityBars.length === 0 ? (
+          <div className="velocity-empty">No stream data yet. Platform bars appear here once your releases start earning.</div>
+        ) : (
+          <div className="velocity-chart">
+            {velocityBars.map((b) => (
               <div
-                className={`velocity-bar${b.hot ? ' hot' : ''}`}
-                style={{
-                  '--bar-h': `${b.height}px`,
-                  height: 0,
-                  animation: `barGrow 1s cubic-bezier(.22,1,.36,1) forwards`,
-                  animationDelay: b.delay,
-                }}
-              />
-              <span className="velocity-bar-label">{b.label}</span>
-            </div>
-          ))}
-        </div>
+                key={b.label}
+                className="velocity-bar-wrapper"
+                title={`${b.label}: ${fmtNum(b.streams)} streams · ₹${b.revenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              >
+                <span className="velocity-bar-value">{compactIN(b.streams)}</span>
+                <div
+                  className={`velocity-bar${b.hot ? ' hot' : ''}`}
+                  style={{
+                    '--bar-h': `${b.height}px`,
+                    height: 0,
+                    animation: `barGrow 1s cubic-bezier(.22,1,.36,1) forwards`,
+                    animationDelay: b.delay,
+                  }}
+                />
+                <span className="velocity-bar-label">{b.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Mobile panels (visible only on small screens) */}

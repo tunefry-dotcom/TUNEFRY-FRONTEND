@@ -136,6 +136,7 @@ export default function App({ initialData = null }) {
         {/* Dashboard routes — no right panel (more horizontal space) */}
         <Route element={<ProtectedRoute><AppLayout showRightPanel={false} /></ProtectedRoute>}>
           <Route path="/stats" element={<Stats />} />
+          <Route path="/stats/track" element={<ReleaseDetail />} />
           <Route path="/releases/:submissionId" element={<ReleaseDetail />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/withdraw" element={<Withdrawal />} />
