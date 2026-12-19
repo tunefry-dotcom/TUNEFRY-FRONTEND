@@ -65,7 +65,7 @@
    Compound `.pub-page` selectors on purpose: public.css resets
    `.pub-page * { margin:0; padding:0 }` at the same specificity as a single
    class, and Vite's CSS order is not guaranteed. */
-.pub-page .art-breadcrumb { max-width: 780px; margin: 0 auto; padding: 24px 36px 0; }
+.pub-page .art-breadcrumb { max-width: 780px; margin: 0 auto; padding: 86px 36px 0; }
 .pub-page .art-header { max-width: 780px; margin: 0 auto; padding: 32px 36px 0; }
 .pub-page .art-hero-img { max-width: 780px; margin: 0 auto 44px; padding: 0 36px; }
 
@@ -299,7 +299,7 @@
   .rel-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 800px) {
-  .pub-page .art-breadcrumb { padding: 20px 20px 0; }
+  .pub-page .art-breadcrumb { padding: 82px 20px 0; }
   .pub-page .art-header { padding: 24px 20px 0; }
   .pub-page .art-hero-img { padding: 0 20px; margin-bottom: 32px; }
   .pub-page .art-wrap { padding: 0 0 60px; }
