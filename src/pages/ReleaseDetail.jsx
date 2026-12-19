@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import RevenueChart from '../components/charts/RevenueChart'
 import StreamsChart from '../components/charts/StreamsChart'
 import PlatformChart, { PLATFORM_COLORS } from '../components/charts/PlatformChart'
 import { getSongEarnings } from '../lib/earnings'
+import { byPeriod, periodLabel } from '../lib/months'
 
 const fmtNum = (n) => (Number(n) || 0).toLocaleString('en-IN')
 const fmtRs = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -30,8 +31,8 @@ export default function ReleaseDetail() {
   const platforms = detail?.platforms || []
   const hasData = monthly.length > 0 || platforms.length > 0
 
-  const totalStreams = monthly.reduce((s, m) => s + (Number(m.streams) || 0), 0)
-  const totalRevenue = monthly.reduce((s, m) => s + (Number(m.revenue) || 0), 0)
+  const totalStreams = detail?.total_streams ?? monthly.reduce((s, m) => s + (Number(m.streams) || 0), 0)
+  const totalRevenue = detail?.total_revenue ?? monthly.reduce((s, m) => s + (Number(m.revenue) || 0), 0)
   const maxPlatformStreams = platforms.reduce((m, p) => Math.max(m, Number(p.streams) || 0), 0) || 1
 
   return (
@@ -65,12 +66,29 @@ export default function ReleaseDetail() {
       {!loading && (error || !hasData) && (
         <div className="glass-card chart-card animate-in animate-in-delay-2" style={{ textAlign: 'center', padding: '3rem' }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ width: 40, height: 40, color: 'var(--text-muted)', marginBottom: 16 }}><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 6-8"/></svg>
-          <p style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, marginBottom: 8 }}>
-            No stream data yet
-          </p>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            Stats will appear here once this release goes live and starts streaming on platforms.
-          </p>
+          {!error && detail?.reason === 'no_match' ? (
+            <>
+              <p style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, marginBottom: 8 }}>
+                Stats for this release aren&rsquo;t linked yet
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13, maxWidth: 460, margin: '0 auto' }}>
+                This release is live, but we couldn&rsquo;t tie any reported streams to its title. Your earnings are
+                safe &mdash; every stream is counted on the{' '}
+                <Link to="/stats" style={{ color: 'var(--accent)' }}>Stats &amp; Revenue</Link> page under Your Tracks.
+              </p>
+            </>
+          ) : (
+            <>
+              <p style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, marginBottom: 8 }}>
+                {error ? 'Could not load stats' : 'No stream data yet'}
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                {error
+                  ? 'Please refresh the page in a moment.'
+                  : 'Stats will appear here once this release goes live and starts streaming on platforms.'}
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -150,11 +168,11 @@ export default function ReleaseDetail() {
                   </thead>
                   <tbody>
                     {[...monthly]
-                      .sort((a, b) => a.year !== b.year ? b.year - a.year : b.month - a.month)
+                      .sort((a, b) => byPeriod(b, a))
                       .map((m, i) => (
                         <tr key={i}>
                           <td style={{ color: 'var(--text-secondary)' }}>
-                            {new Date(m.year, m.month - 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                            {periodLabel(m)}
                           </td>
                           <td style={{ fontWeight: 600 }}>{fmtNum(m.streams)}</td>
                           <td style={{ fontWeight: 600, color: 'var(--accent)' }}>{fmtRs(m.revenue)}</td>

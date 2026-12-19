@@ -4,21 +4,13 @@ import {
   Title, Tooltip, Legend, Filler,
 } from 'chart.js'
 import { Line } from 'react-chartjs-2'
+import { MONTH_ORDER, MONTH_SHORT } from '../../lib/months'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
 const DUMMY_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DUMMY_DATA = [1200, 1900, 1600, 2400, 2100, 2800, 3200, 2900, 3600, 3400, 3900, 4200]
 
-// period_month in the DB is a full name string ("January", "February", …)
-const MONTH_ORDER = {
-  January:1, February:2, March:3, April:4, May:5, June:6,
-  July:7, August:8, September:9, October:10, November:11, December:12,
-}
-const MONTH_SHORT = {
-  January:'Jan', February:'Feb', March:'Mar', April:'Apr', May:'May', June:'Jun',
-  July:'Jul', August:'Aug', September:'Sep', October:'Oct', November:'Nov', December:'Dec',
-}
 
 function buildOptions(isReal) {
   return {

@@ -17,6 +17,18 @@ export function getSongEarnings(submissionId) {
   return getJSON(`/earnings/songs/${encodeURIComponent(submissionId)}`)
 }
 
+// Same shape as getSongEarnings, keyed on the exact stats title — for Your Tracks
+// rows that have no resolvable release.
+export function getTrackEarnings(title) {
+  return getJSON(`/earnings/tracks/detail?title=${encodeURIComponent(title)}`)
+}
+
+// { releases: [{ submission_id, streams, revenue }], unmatched_streams, unmatched_revenue }
+// Per-release rollup for the Releases table (one request, no N+1).
+export function getReleaseStats() {
+  return getJSON('/earnings/releases')
+}
+
 // { available_balance, total_earned, total_withdrawn, min_withdrawal, eligible }
 export function getBalance() {
   return getJSON('/earnings/balance')

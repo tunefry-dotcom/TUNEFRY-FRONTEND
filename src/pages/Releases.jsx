@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 import { API_BASE as BASE } from '../lib/config.js'
+import { getReleaseStats } from '../lib/earnings'
 
 const STATUS_META = {
   approved: { label: 'Live',     bg: 'rgba(34,197,94,0.1)',  border: 'rgba(34,197,94,0.25)',  color: '#22C55E' },
@@ -27,6 +28,7 @@ export default function Releases() {
   const [filter, setFilter] = useState('All')
   const [releases, setReleases] = useState([])
   const [loading, setLoading] = useState(true)
+  const [streamsById, setStreamsById] = useState({})
 
   useEffect(() => {
     fetch(`${BASE}/submissions/my`, { credentials: 'include' })
@@ -39,6 +41,20 @@ export default function Releases() {
       })
       .catch(() => {})
       .finally(() => setLoading(false))
+  }, [user?.id])
+
+  // Per-release streams. A failure here must never hide the releases list.
+  useEffect(() => {
+    let alive = true
+    getReleaseStats()
+      .then((d) => {
+        if (!alive) return
+        const map = {}
+        for (const r of d.releases || []) map[r.submission_id] = Number(r.streams) || 0
+        setStreamsById(map)
+      })
+      .catch(() => {})
+    return () => { alive = false }
   }, [user?.id])
 
   const filtered = filter === 'All'
@@ -99,7 +115,7 @@ export default function Releases() {
                       </td>
                       <td style={{ color: 'var(--text-secondary)', fontSize: 12.5 }}>{type}</td>
                       <td style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{fmtDate(r.created_at)}</td>
-                      <td style={{ fontWeight: 600, fontFamily: 'var(--font-display)' }}>0</td>
+                      <td style={{ fontWeight: 600, fontFamily: 'var(--font-display)' }}>{(streamsById[r.id] || 0).toLocaleString('en-IN')}</td>
                       <td>
                         <span style={{ padding: '4px 10px', borderRadius: 100, fontSize: 11.5, fontWeight: 700, background: sm.bg, border: `0.5px solid ${sm.border}`, color: sm.color }}>{sm.label}</span>
                       </td>

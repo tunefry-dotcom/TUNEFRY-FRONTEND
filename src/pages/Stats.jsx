@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import RevenueChart from '../components/charts/RevenueChart'
 import StreamsChart from '../components/charts/StreamsChart'
 import PlatformChart from '../components/charts/PlatformChart'
-import { getEarnings, getSongEarnings } from '../lib/earnings'
+import { getEarnings, getSongEarnings, getTrackEarnings } from '../lib/earnings'
 
 const fmtNum = (n) => (Number(n) || 0).toLocaleString('en-IN')
 const fmtRs = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -17,12 +17,13 @@ function SongDetailModal({ song, onClose }) {
   useEffect(() => {
     let alive = true
     setLoading(true); setError('')
-    getSongEarnings(song.submission_id)
+    // Most rows have no submission_id; those are looked up by their exact title.
+    ;(song.submission_id ? getSongEarnings(song.submission_id) : getTrackEarnings(song.song_title))
       .then((d) => { if (alive) setDetail(d) })
       .catch(() => { if (alive) setError('Could not load song details.') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [song.submission_id])
+  }, [song.submission_id, song.song_title])
 
   const maxStreams = detail?.platforms?.reduce((m, p) => Math.max(m, p.streams), 0) || 1
 
@@ -206,7 +207,7 @@ export default function Stats() {
                     )}
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <button className="btn btn-sm btn-outline" disabled={!t.submission_id} onClick={() => setOpenSong(t)}>Details</button>
+                    <button className="btn btn-sm btn-outline" onClick={() => setOpenSong(t)}>Details</button>
                   </td>
                 </tr>
               ))}
