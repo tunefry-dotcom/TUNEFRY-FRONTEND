@@ -25,14 +25,12 @@ export default function UpgradeBanner() {
   if (!user) return null
 
   const isExpired       = ['expired', 'cancelled'].includes(user.status)
-  // Server-owned (billing /me): Single Song (1) and Free (10) run out of releases.
-  const isSingleExhausted = !!user.releaseLocked
   const neverChosen     = user.isFree && !planChosen
   const chooseDismissed = Date.now() - chooseDismissTs < CHOOSE_TTL
   const upgradeDismissed = Date.now() - upgradeDismissTs < UPGRADE_TTL
 
   // Priority 1: Choose Plan (hard requirement or first-time)
-  const mustChoose = isExpired || isSingleExhausted           // no dismiss
+  const mustChoose = isExpired                                // no dismiss
   const firstTime  = neverChosen && !chooseDismissed          // dismissible
 
   if (mustChoose || firstTime) {
@@ -44,7 +42,7 @@ export default function UpgradeBanner() {
           </span>
           <div className="upgrade-banner-text">
             <strong>
-              {isExpired ? 'Your plan has expired.' : isSingleExhausted ? 'You have used all the releases on your plan.' : 'No plan active.'}
+              {isExpired ? 'Your plan has expired.' : 'No plan active.'}
             </strong>
             <span> Choose a plan to start distributing your music.</span>
           </div>

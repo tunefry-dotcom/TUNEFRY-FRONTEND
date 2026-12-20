@@ -90,12 +90,8 @@ export async function readSubmissionResponse(res) {
   if (typeof body.detail === 'string') detail = body.detail
   else if (Array.isArray(body.detail)) detail = body.detail.map((d) => d?.msg).filter(Boolean).join('; ')
   else if (body.detail && typeof body.detail === 'object') {
-    // Structured errors from the paywall guards (see backend submissions/limits.py, billing/dependencies.py).
-    if (body.detail.error === 'release_quota_exceeded') {
-      detail = body.detail.plan === 'free'
-        ? `You have used all ${body.detail.max_releases ?? 10} releases on the Free plan. Choose a paid plan on the Plans page to release more.`
-        : 'Your Single Song plan has been used for one release. Choose a plan on the Plans page to release again.'
-    } else if (body.detail.error === 'plan_upgrade_required') {
+    // Structured errors from the paywall guards (see backend billing/dependencies.py).
+    if (body.detail.error === 'plan_upgrade_required') {
       detail = 'This feature is not available on your current plan. Please upgrade to continue.'
     }
   }
