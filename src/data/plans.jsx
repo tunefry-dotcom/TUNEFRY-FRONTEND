@@ -7,7 +7,7 @@
 // Display-side mirror of the server's DIWALI_OFFER_* in billing/plans.py. The
 // server decides what is actually charged (Razorpay order amount); keep the two
 // in sync. Set DIWALI_OFFER_ACTIVE = false to show list prices again.
-export const DIWALI_OFFER_ACTIVE = false
+export const DIWALI_OFFER_ACTIVE = true
 export const DIWALI_PCT = 10
 export const DIWALI_LABEL = 'Diwali Offer'
 
