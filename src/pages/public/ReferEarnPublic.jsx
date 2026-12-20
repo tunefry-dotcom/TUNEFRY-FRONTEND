@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { getMyReferrals } from '../../lib/referrals'
+import { getMyReferrals, getReferralSettings, formatPct } from '../../lib/referrals'
+import { useInitialData } from '../../ssr/InitialData.jsx'
+import Seo from '../../seo/Seo.jsx'
+import { referEarnMeta } from '../../seo/meta'
 
 function useScrollReveal() {
   useEffect(() => {
@@ -16,9 +19,9 @@ function useScrollReveal() {
   }, [])
 }
 
-const REF_FAQS = [
+const refFaqs = (pct) => [
   { q: 'Who can join the Refer & Earn program?', a: 'Any registered Tunefry artist can join. Simply log into your dashboard, go to the Refer & Earn section, and copy your unique referral link to get started.' },
-  { q: 'How and when do I get paid?', a: 'Your 10% commission is credited to your Tunefry wallet as soon as your referral\'s plan activates. You can withdraw to your bank account once your balance reaches ₹1,500.' },
+  { q: 'How and when do I get paid?', a: `Your ${pct}% commission is credited to your Tunefry wallet as soon as your referral's plan activates. You can withdraw to your bank account once your balance reaches ₹1,500.` },
   { q: 'Is there a limit on how many people I can refer?', a: 'No limit at all. You can refer as many artists as you like — the more you refer, the more you earn. There is no maximum cap on your earnings.' },
   { q: 'What counts as a valid referral?', a: 'A valid referral is a new user who signs up via your unique referral link and purchases any paid Tunefry plan. Free plan sign-ups do not count towards your commission.' },
 ]
@@ -34,6 +37,17 @@ export default function ReferEarnPublic() {
   const [myCode, setMyCode] = useState(null)
   const inputRef = useRef(null)
 
+  // Admin-editable commission: seeded by the server render (no flash), then revalidated.
+  const seeded = useInitialData('referralSettings')
+  const [commission, setCommission] = useState(seeded?.commission_pct ?? 10)
+  useEffect(() => {
+    let alive = true
+    getReferralSettings().then((d) => { if (alive && d?.commission_pct != null) setCommission(d.commission_pct) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+  const pctText = formatPct(commission)
+  const REF_FAQS = refFaqs(pctText)
+
   useEffect(() => {
     if (!user) return
     getMyReferrals().then((d) => setMyCode(d.referral_code)).catch(() => {})
@@ -42,7 +56,7 @@ export default function ReferEarnPublic() {
   const REFERRAL_URL = myCode
     ? `https://tunefry.com/signup?ref=${myCode}`
     : 'https://tunefry.com/signup?ref=YOUR_CODE'
-  const monthly = Math.round(refCount * AVG_PLAN * 0.10)
+  const monthly = Math.round(refCount * AVG_PLAN * (Number(commission) / 100))
   const annual  = monthly * 12
   const pct     = ((refCount - 1) / (100 - 1) * 100).toFixed(1) + '%'
 
@@ -71,16 +85,17 @@ export default function ReferEarnPublic() {
 
   return (
     <>
+      <Seo {...referEarnMeta(pctText)} />
       {/* ── HERO ── */}
       <section className="ref-hero">
         <div className="hero-orb" />
         <div className="pill au"><span className="pill-dot" />Refer &amp; Earn Program</div>
         <h1 className="au au-d1">Earn with every <em>referral</em></h1>
         <p className="hero-sub au au-d2">
-          Share Tunefry with fellow artists. Every time a friend joins and subscribes, you earn a flat 10% commission — with no cap on how much you can earn.
+          Share Tunefry with fellow artists. Every time a friend joins and subscribes, you earn a flat {pctText}% commission — with no cap on how much you can earn.
         </p>
         <div className="ref-badges au au-d3">
-          <div className="ref-badge"><span className="rb-val">10%</span> Commission per referral</div>
+          <div className="ref-badge"><span className="rb-val">{pctText}%</span> Commission per referral</div>
           <div className="ref-badge"><span className="rb-val">∞</span> No cap on earnings</div>
           <div className="ref-badge"><span className="rb-val">Fast</span> Quick payout</div>
         </div>
@@ -136,8 +151,8 @@ export default function ReferEarnPublic() {
               {
                 num: '03',
                 icon: <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>,
-                title: 'You earn 10%',
-                desc: 'Once your referral\'s payment is confirmed, you receive 10% of their plan value directly to your Tunefry wallet — instantly.',
+                title: `You earn ${pctText}%`,
+                desc: `Once your referral's payment is confirmed, you receive ${pctText}% of their plan value directly to your Tunefry wallet — instantly.`,
               },
             ].map(({ num, icon, title, desc }, i) => (
               <div key={num} className={`how-step au${i > 0 ? ` au-d${i}` : ''}`}>
@@ -183,7 +198,7 @@ export default function ReferEarnPublic() {
               </div>
             </div>
             <p style={{ fontSize: 12, color: 'var(--t3)', lineHeight: 1.6, textAlign: 'center' }}>
-              *Calculation based on average Single Artist plan (₹1,439/yr) at 10% commission. Actual earnings depend on the plan your referrals choose.
+              *Calculation based on average Single Artist plan (₹1,439/yr) at {pctText}% commission. Actual earnings depend on the plan your referrals choose.
             </p>
             <div style={{ textAlign: 'center', marginTop: 28 }}>
               <Link to="/login" className="btn-hero" style={{ fontSize: 14, padding: '13px 32px' }}>Start Referring Now →</Link>
@@ -196,7 +211,7 @@ export default function ReferEarnPublic() {
       <div className="ref-stats-band">
         <div className="ref-stats-inner">
           {[
-            { num: '10%', lbl: 'Commission per successful referral' },
+            { num: `${pctText}%`, lbl: 'Commission per successful referral' },
             { num: '₹0', lbl: 'Zero cost to join the program' },
             { num: '∞', lbl: 'No cap on referrals or earnings' },
           ].map(({ num, lbl }, i) => (

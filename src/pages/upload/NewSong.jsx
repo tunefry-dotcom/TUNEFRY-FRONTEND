@@ -101,7 +101,7 @@ const SUBCATS = {
 };
 
 export default function NewSong() {
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const navigate = useNavigate()
   const maxArtists = planMaxArtists(user?.plan)
 
@@ -396,9 +396,8 @@ export default function NewSong() {
     })
       .then(readSubmissionResponse)
       .then(() => {
-        if (user?.plan === 'single-song') {
-          try { localStorage.setItem(`tf_single_used_${user.id}`, '1'); } catch { /* private */ }
-        }
+        // The server marks a Single Song plan as used; re-read it so the banner/gates update.
+        refreshUser?.();
         if (!isNewArtist && mainArtists[0]?.spotify) {
           updateProfile({ spotify_url: mainArtists[0].spotify, apple_music_url: mainArtists[0].apple_music || '' }).catch(() => {});
         }

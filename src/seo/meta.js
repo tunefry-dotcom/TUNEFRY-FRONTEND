@@ -121,11 +121,6 @@ export const STATIC_META = {
     description:
       'Email support@tunefry.com or use the contact form for help with distribution, royalties, Content ID and billing.',
   },
-  '/refer-earn-public': {
-    title: 'Tunefry Refer and Earn: 10% Commission Per Referral',
-    description:
-      'Earn 10% of the plan value when a friend joins Tunefry and buys a paid plan. Payouts go to your wallet.',
-  },
   '/terms': {
     title: 'Terms of Service | Tunefry',
     description:
@@ -165,6 +160,16 @@ export const REVIEWS_META = {
   description:
     'Video and written Tunefry reviews from independent artists across India, each linked to the artist’s Spotify profile. See why artists release with Tunefry.',
   path: '/reviews',
+}
+
+// /refer-earn-public renders its own <Seo> from this (the % is admin-editable), so it is
+// kept out of STATIC_META for the same reason as REVIEWS_META.
+export function referEarnMeta(pct) {
+  return {
+    title: `Tunefry Refer and Earn: ${pct}% Commission Per Referral`,
+    description: `Earn ${pct}% of the plan value when a friend joins Tunefry and buys a paid plan. Payouts go to your wallet.`,
+    path: '/refer-earn-public',
+  }
 }
 
 export function metaFor(pathname) {

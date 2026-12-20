@@ -16,7 +16,6 @@ export default function UpgradeBanner() {
 
   // -- state flags --
   const planChosen     = getLS(`tf_plan_chosen_${uid}`)          // 'free' | planId | null
-  const singleUsed     = getLS(`tf_single_used_${uid}`)          // '1' | null
   const chooseDismissTs = Number(getLS(`tf_choose_dismiss_${uid}`) || 0)
   const upgradeDismissTs = Number(getLS(`tf_upgrade_banner_ts`) || 0)
 
@@ -26,7 +25,8 @@ export default function UpgradeBanner() {
   if (!user) return null
 
   const isExpired       = ['expired', 'cancelled'].includes(user.status)
-  const isSingleExhausted = user.plan === 'single-song' && !!singleUsed
+  // Server-owned (billing /me): Single Song (1) and Free (10) run out of releases.
+  const isSingleExhausted = !!user.releaseLocked
   const neverChosen     = user.isFree && !planChosen
   const chooseDismissed = Date.now() - chooseDismissTs < CHOOSE_TTL
   const upgradeDismissed = Date.now() - upgradeDismissTs < UPGRADE_TTL
@@ -44,7 +44,7 @@ export default function UpgradeBanner() {
           </span>
           <div className="upgrade-banner-text">
             <strong>
-              {isExpired ? 'Your plan has expired.' : isSingleExhausted ? 'Your single-song credit is used.' : 'No plan active.'}
+              {isExpired ? 'Your plan has expired.' : isSingleExhausted ? 'You have used all the releases on your plan.' : 'No plan active.'}
             </strong>
             <span> Choose a plan to start distributing your music.</span>
           </div>

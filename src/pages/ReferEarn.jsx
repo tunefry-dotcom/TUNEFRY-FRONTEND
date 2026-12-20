@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getMyReferrals } from '../lib/referrals'
+import { getMyReferrals, formatPct } from '../lib/referrals'
 
 function money(n) {
   return `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
@@ -21,6 +21,7 @@ export default function ReferEarn() {
   }, [])
 
   const refCode = data?.referral_code || ''
+  const pctText = formatPct(data?.commission_pct ?? 10)
   const referralUrl = refCode ? `https://tunefry.com/signup?ref=${refCode}` : ''
 
   const copyCode = () => {
@@ -47,9 +48,9 @@ export default function ReferEarn() {
 
       {/* Hero */}
       <div className="glass-card animate-in animate-in-delay-2" style={{ padding: 32, marginBottom: 20, textAlign: 'center', borderColor: 'rgba(242,101,34,0.2)', background: 'linear-gradient(165deg, rgba(242,101,34,0.08) 0%, rgba(255,255,255,0.02) 100%)' }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 800, marginBottom: 8 }}>Earn 10% on every plan purchase</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 800, marginBottom: 8 }}>Earn {pctText}% on every plan purchase</div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24, maxWidth: 480, margin: '0 auto 24px' }}>
-          Share your unique referral code. Whenever a friend signs up with it and activates a paid plan — now or any time in the future — you get 10% of that plan's price, credited straight to your wallet.
+          Share your unique referral code. Whenever a friend signs up with it and activates a paid plan — now or any time in the future — you get {pctText}% of that plan's price, credited straight to your wallet.
         </p>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 0, background: 'rgba(255,255,255,0.05)', border: '0.5px solid rgba(255,255,255,0.12)', borderRadius: 12, overflow: 'hidden' }}>
           <span style={{ padding: '12px 20px', fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--accent)' }}>

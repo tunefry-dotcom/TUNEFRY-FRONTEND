@@ -4,6 +4,7 @@ import { API_BASE as BASE } from '../../lib/config.js'
 import ReviewsManager from './ReviewsManager'
 import BlogSeoPanel from './BlogSeoPanel'
 import PricingView from './PricingView'
+import ReferralView from './ReferralView'
 import BodyEditor from '../../components/blog/BodyEditor'
 import BlogImagePicker from './BlogImagePicker'
 import BlogPostEditor from './BlogPostEditor'
@@ -176,6 +177,7 @@ function AdminSidebar({ active, onNav, onLock }) {
     { id: 'new-artist', label: 'New Artist Profile Updates', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg> },
     { id: 'purchases', label: 'Plan Purchases', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> },
     { id: 'pricing', label: 'Plans & Offers', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> },
+    { id: 'referrals', label: 'Refer & Earn', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 12v10H4V12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg> },
     { id: 'withdrawals', label: 'Withdrawals', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> },
     { id: 'earnings', label: 'Earnings', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> },
     { id: 'master-home', label: 'Master Home', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> },
@@ -240,6 +242,10 @@ function UsersView({ secret, onSessionExpired }) {
   const [setPwValue, setSetPwValue] = useState('')
   const [setPwSaving, setSetPwSaving] = useState(false)
   const [setPwMsg, setSetPwMsg] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [emailPreview, setEmailPreview] = useState(null) // { new_email, affected, conflicts }
+  const [emailBusy, setEmailBusy] = useState(false)
+  const [emailMsg, setEmailMsg] = useState({ ok: false, text: '' })
 
   const fetchUsers = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
@@ -287,6 +293,9 @@ function UsersView({ secret, onSessionExpired }) {
       if (payload.expires_at === isoToDateInput(editingUser.expires_at)) {
         delete payload.expires_at
       }
+      // Same for the plan: re-sending the current one is not an edit, and a lapsed user
+      // shows as Free here, so an untouched dropdown must not downgrade their stored plan.
+      if (payload.plan === editingUser.plan) delete payload.plan
       const res = await fetch(`${BASE}/admin/users/${editingUser.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': secret },
@@ -297,8 +306,9 @@ function UsersView({ secret, onSessionExpired }) {
       const data = await res.json()
       setUsers(prev => prev.map(u => u.id === editingUser.id ? {
         ...u, ...editForm,
-        plan: editForm.plan || u.plan,
-        plan_name: data.plan_name || PLAN_NAMES[editForm.plan] || u.plan_name,
+        plan: data.plan || u.plan,
+        plan_name: data.plan_name || u.plan_name,
+        ...(data.plan ? { purchased_plan: null, purchased_plan_name: null, status: 'active' } : {}),
         // Use server-canonical ISO timestamp when returned; otherwise derive from
         // the YYYY-MM-DD form value (null when admin cleared it).
         expires_at: data.expires_at !== undefined
@@ -344,6 +354,40 @@ function UsersView({ secret, onSessionExpired }) {
       setSetPwValue('')
     } catch (e) { setSetPwMsg(e.message) }
     finally { setSetPwSaving(false) }
+  }
+
+  const handleEmailPreview = async () => {
+    setEmailBusy(true); setEmailMsg({ ok: false, text: '' }); setEmailPreview(null)
+    try {
+      const res = await fetch(
+        `${BASE}/admin/users/${editingUser.id}/email-change-preview?new_email=${encodeURIComponent(newEmail.trim())}`,
+        { headers: { 'X-Admin-Secret': secret } },
+      )
+      if (res.status === 403) { onSessionExpired(); return }
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Could not preview')
+      setEmailPreview(body)
+    } catch (e) { setEmailMsg({ ok: false, text: e.message }) }
+    finally { setEmailBusy(false) }
+  }
+
+  const handleEmailConfirm = async () => {
+    setEmailBusy(true); setEmailMsg({ ok: false, text: '' })
+    try {
+      const res = await fetch(`${BASE}/admin/users/${editingUser.id}/email`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': secret },
+        body: JSON.stringify({ new_email: emailPreview.new_email }),
+      })
+      if (res.status === 403) { onSessionExpired(); return }
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Email change failed')
+      setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? { ...u, email: body.new_email } : u)))
+      setEditingUser((u) => ({ ...u, email: body.new_email }))
+      setEmailMsg({ ok: true, text: `Email changed to ${body.new_email}. The user logs in with the new address from now on.` })
+      setEmailPreview(null); setNewEmail('')
+    } catch (e) { setEmailMsg({ ok: false, text: e.message }) }
+    finally { setEmailBusy(false) }
   }
 
   const filtered = search.trim()
@@ -405,6 +449,11 @@ function UsersView({ secret, onSessionExpired }) {
                       {u.plan !== 'free' && !u.expires_at && (
                         <span style={{ fontSize: '.71rem', color: '#374151', fontStyle: 'italic' }}>No expiry</span>
                       )}
+                      {u.purchased_plan && (
+                        <span style={{ fontSize: '.71rem', color: '#f87171' }} title="This plan's term has ended, so the user is on Free until renewed">
+                          Expired · was {u.purchased_plan_name || PLAN_NAMES[u.purchased_plan] || u.purchased_plan}{u.expires_at ? ` (${fmtDate(u.expires_at)})` : ''}
+                        </span>
+                      )}
                     </div>
                     <div style={{ color: '#6b7280', fontSize: '.8rem' }}>{fmtDate(u.created_at)}</div>
                     <div style={{ color: '#6b7280', fontSize: '.8rem' }}>{fmtDate(u.last_sign_in_at)}</div>
@@ -424,6 +473,7 @@ function UsersView({ secret, onSessionExpired }) {
                             expires_at: isoToDateInput(u.expires_at),
                           })
                           setEditMsg('')
+                          setNewEmail(''); setEmailPreview(null); setEmailMsg({ ok: false, text: '' })
                         }}
                         title="Edit"
                         style={{ padding: '4px 7px', borderRadius: 6, border: '1px solid #2a2a2a', background: '#1a1a1a', color: '#9ca3af', cursor: 'pointer', fontSize: '.75rem', lineHeight: 1 }}>
@@ -509,6 +559,46 @@ function UsersView({ secret, onSessionExpired }) {
               <textarea value={editForm.bio || ''} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))} rows={3}
                 style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 7, padding: '.48rem .7rem', color: '#f0f0f0', fontSize: '.84rem', outline: 'none', resize: 'vertical' }} />
             </label>
+            {/* Change login email (moves the user's whole history with it) */}
+            <div style={{ borderTop: '1px solid #1a1a1a', paddingTop: '1rem', marginBottom: '1rem' }}>
+              <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, letterSpacing: '.05em', textTransform: 'uppercase', marginBottom: 8 }}>Change Login Email</div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <input type="email" placeholder="new-address@example.com" value={newEmail} autoComplete="off"
+                  onChange={e => { setNewEmail(e.target.value); setEmailPreview(null); setEmailMsg({ ok: false, text: '' }) }}
+                  style={{ flex: 1, minWidth: 220, background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 7, padding: '.45rem .7rem', color: '#f0f0f0', fontSize: '.84rem', outline: 'none' }} />
+                <button onClick={handleEmailPreview} disabled={emailBusy || !newEmail.trim()}
+                  style={{ padding: '.45rem 1rem', borderRadius: 7, border: 'none', background: '#1e3a5f', color: '#60a5fa', fontWeight: 600, fontSize: '.82rem', cursor: emailBusy || !newEmail.trim() ? 'default' : 'pointer', opacity: emailBusy || !newEmail.trim() ? .6 : 1, whiteSpace: 'nowrap' }}>
+                  {emailBusy && !emailPreview ? '…' : 'Review change'}
+                </button>
+              </div>
+              {emailPreview && (
+                <div style={{ marginTop: 10, padding: '.75rem .9rem', borderRadius: 8, background: '#161208', border: '1px solid #4d3a0a', fontSize: '.82rem', color: '#e5e7eb' }}>
+                  <div style={{ marginBottom: 6 }}>
+                    <span style={{ color: '#9ca3af' }}>{emailPreview.old_email}</span> → <strong>{emailPreview.new_email}</strong>
+                  </div>
+                  <div style={{ color: '#9ca3af', marginBottom: 8 }}>
+                    {Object.keys(emailPreview.affected || {}).length === 0
+                      ? 'No submissions, earnings or wallet are linked to this address, only the login changes.'
+                      : <>These will move with the user: {Object.entries(emailPreview.affected).map(([t, n]) => `${n} ${t.replace(/_/g, ' ')}`).join(', ')}.</>}
+                  </div>
+                  {emailPreview.conflicts > 0 && (
+                    <div style={{ color: '#fbbf24', marginBottom: 8 }}>
+                      The new address already has a wallet / blog-credit record. They will be merged (balances added together).
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button onClick={handleEmailConfirm} disabled={emailBusy}
+                      style={{ padding: '.4rem .95rem', borderRadius: 7, border: 'none', background: '#ff6b2b', color: '#fff', fontWeight: 600, fontSize: '.82rem', cursor: emailBusy ? 'default' : 'pointer', opacity: emailBusy ? .6 : 1 }}>
+                      {emailBusy ? 'Changing…' : 'Confirm change'}
+                    </button>
+                    <button onClick={() => setEmailPreview(null)} disabled={emailBusy}
+                      style={{ padding: '.4rem .95rem', borderRadius: 7, border: '1px solid #2a2a2a', background: '#1a1a1a', color: '#9ca3af', fontSize: '.82rem', cursor: 'pointer' }}>Cancel</button>
+                  </div>
+                </div>
+              )}
+              {emailMsg.text && <div style={{ marginTop: 8, color: emailMsg.ok ? '#4ade80' : '#f87171', fontSize: '.82rem' }}>{emailMsg.text}</div>}
+            </div>
+
             {/* Set Password */}
             <div style={{ borderTop: '1px solid #1a1a1a', paddingTop: '1rem', marginBottom: '1rem' }}>
               <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, letterSpacing: '.05em', textTransform: 'uppercase', marginBottom: 8 }}>Set New Password</div>
@@ -3125,6 +3215,7 @@ export default function SecretPanel() {
         {activeNav === 'new-artist' && <NewArtistView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'purchases' && <PurchasesView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'pricing' && <PricingView secret={secret} onSessionExpired={handleLock} />}
+        {activeNav === 'referrals' && <ReferralView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'withdrawals' && <WithdrawalRequestsView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'earnings' && <EarningsView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'master-home' && <MasterHomeView secret={secret} onSessionExpired={handleLock} />}

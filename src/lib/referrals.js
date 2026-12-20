@@ -7,3 +7,16 @@ export async function getMyReferrals() {
   if (!res.ok) throw new Error(`Request failed (${res.status})`)
   return res.json()
 }
+
+// Public (no auth): { commission_pct } - the live, admin-set referral commission.
+export async function getReferralSettings() {
+  const res = await fetch(`${BASE}/referrals/settings`)
+  if (!res.ok) throw new Error(`Request failed (${res.status})`)
+  return res.json()
+}
+
+// 10 -> "10", 12.5 -> "12.5" (no trailing zeros), for "{pct}%" copy.
+export function formatPct(n) {
+  const v = Number(n)
+  return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : '10'
+}

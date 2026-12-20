@@ -12,6 +12,8 @@ const DIST = path.resolve('dist')
 const CLIENT = path.join(DIST, 'client')
 const SERVER = path.join(DIST, 'server')
 
+// '/pricing' and '/refer-earn-public' are NOT here: they show admin-editable values
+// (plan prices, referral %) so they are rendered per request (see vercel.json).
 export const PRERENDER_ROUTES = [
   '/services',
   '/distribution',
@@ -20,7 +22,6 @@ export const PRERENDER_ROUTES = [
   '/song-transfer',
   '/content-id',
   '/trending',
-  '/refer-earn-public',
   '/contact',
   '/terms',
   '/privacy',

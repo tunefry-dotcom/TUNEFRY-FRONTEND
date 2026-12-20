@@ -5,6 +5,7 @@ import { getHomeContent } from '../lib/home.js'
 import { getCategories, getPosts, getPostBySlug, getRelatedPosts } from '../lib/blog.js'
 import { getReview, getReviews } from '../lib/reviews.js'
 import { fetchPlans } from '../lib/billing.js'
+import { getReferralSettings } from '../lib/referrals.js'
 
 export const DAILY_PER_PAGE = 12 // keep in sync with PER_PAGE in pages/public/DailyPublic.jsx
 
@@ -51,6 +52,11 @@ export async function loadRouteData(pathname) {
   // (not prerendered at build). Backend down -> shipped fallback prices, 200.
   if (path === '/pricing') {
     return { status: 200, data: { plans: await settle(fetchPlans(), null) } }
+  }
+
+  // The referral % is admin-editable, so this page is rendered per request too.
+  if (path === '/refer-earn-public') {
+    return { status: 200, data: { referralSettings: await settle(getReferralSettings(), null) } }
   }
 
   if (path === '/artists') {
