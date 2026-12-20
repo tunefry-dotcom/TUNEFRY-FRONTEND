@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_BASE as BASE } from '../../lib/config.js'
+import DateTimePicker from '../../components/admin/DateTimePicker'
 import {
   PAID_PLANS, EVENT_PRESETS, STATUS_STYLE, emptyForm, formFromOffer, fmtIst, pctOff,
   validateOfferForm, offerBody,
@@ -187,9 +188,9 @@ export default function PricingView({ secret, onSessionExpired }) {
                   <div><label style={label} htmlFor="ev-label">Badge shown to customers</label>
                     <input id="ev-label" style={input} value={form.label} maxLength={60} onChange={(e) => setField('label', e.target.value)} placeholder="Christmas Offer" /></div>
                   <div><label style={label} htmlFor="ev-start">Starts (IST)</label>
-                    <input id="ev-start" type="datetime-local" style={input} value={form.start} onChange={(e) => setField('start', e.target.value)} /></div>
+                    <DateTimePicker id="ev-start" value={form.start} onChange={(v) => setField('start', v)} placeholder="Pick start date & time" /></div>
                   <div><label style={label} htmlFor="ev-end">Ends (IST)</label>
-                    <input id="ev-end" type="datetime-local" style={input} value={form.end} onChange={(e) => setField('end', e.target.value)} /></div>
+                    <DateTimePicker id="ev-end" value={form.end} minValue={form.start} alignRight onChange={(v) => setField('end', v)} placeholder="Pick end date & time" /></div>
                 </div>
 
                 <div style={{ ...label, marginTop: '.9rem' }}>Offer price per plan (leave blank = no discount)</div>
