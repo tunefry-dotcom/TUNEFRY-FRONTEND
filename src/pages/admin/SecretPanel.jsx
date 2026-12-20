@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { API_BASE as BASE } from '../../lib/config.js'
 import ReviewsManager from './ReviewsManager'
 import BlogSeoPanel from './BlogSeoPanel'
+import PricingView from './PricingView'
 import BodyEditor from '../../components/blog/BodyEditor'
 import BlogImagePicker from './BlogImagePicker'
 import BlogPostEditor from './BlogPostEditor'
@@ -174,6 +175,7 @@ function AdminSidebar({ active, onNav, onLock }) {
     { id: 'insta-link', label: 'Insta Link', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> },
     { id: 'new-artist', label: 'New Artist Profile Updates', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg> },
     { id: 'purchases', label: 'Plan Purchases', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> },
+    { id: 'pricing', label: 'Plans & Offers', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> },
     { id: 'withdrawals', label: 'Withdrawals', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> },
     { id: 'earnings', label: 'Earnings', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> },
     { id: 'master-home', label: 'Master Home', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> },
@@ -3122,6 +3124,7 @@ export default function SecretPanel() {
         {activeNav === 'users' && <UsersView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'new-artist' && <NewArtistView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'purchases' && <PurchasesView secret={secret} onSessionExpired={handleLock} />}
+        {activeNav === 'pricing' && <PricingView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'withdrawals' && <WithdrawalRequestsView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'earnings' && <EarningsView secret={secret} onSessionExpired={handleLock} />}
         {activeNav === 'master-home' && <MasterHomeView secret={secret} onSessionExpired={handleLock} />}

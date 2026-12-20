@@ -7,7 +7,7 @@ import ArtistFlipCard from '../../components/ArtistFlipCard'
 import QuoteCard from '../../components/QuoteCard'
 import SpotifyEmbed from '../../components/SpotifyEmbed'
 import { useInitialData } from '../../ssr/InitialData'
-import { DIWALI_OFFER_ACTIVE, DIWALI_PCT, DIWALI_LABEL, offerAmount } from '../../data/plans'
+import { usePricing } from '../../lib/usePricing'
 
 function useScrollReveal() {
   useEffect(() => {
@@ -121,6 +121,8 @@ const FALLBACK_QUOTES = [
 const QUOTE_DELAYS = ['', ' au-d1', ' au-d2', ' au-d3', ' au-d4', ' au-d5']
 
 export default function Home() {
+  const { priceFor: planPrice } = usePricing()
+  const saQ = planPrice('single-artist', 1599) // Single Artist: main price + any live offer
   useScrollReveal()
   const [ytId, setYtId] = useState(null)
   const [faqOpen, setFaqOpen] = useState(null)
@@ -297,8 +299,8 @@ export default function Home() {
                   </svg>
                 </div>
                 <div className="fb-text">
-                  <span className="fb-val">&#8377;{offerAmount(1599).toLocaleString('en-IN')}</span>
-                  <span className="fb-lbl">/ year — Full plan{DIWALI_OFFER_ACTIVE ? ` (${DIWALI_LABEL})` : ''}</span>
+                  <span className="fb-val">&#8377;{saQ.price.toLocaleString('en-IN')}</span>
+                  <span className="fb-lbl">/ year — Full plan{saQ.label ? ` (${saQ.label})` : ''}</span>
                 </div>
               </div>
             </div>
@@ -1105,11 +1107,11 @@ export default function Home() {
               <div className="plan-tagline">For serious independent artists</div>
               <div className="plan-price-row">
                 <span className="plan-cur">&#8377;</span>
-                {DIWALI_OFFER_ACTIVE && (
-                  <span style={{ fontSize: 13, color: 'var(--t3)', textDecoration: 'line-through', marginRight: 8 }}>&#8377;1,599</span>
+                {saQ.pct > 0 && (
+                  <span style={{ fontSize: 13, color: 'var(--t3)', textDecoration: 'line-through', marginRight: 8 }}>&#8377;{saQ.list.toLocaleString('en-IN')}</span>
                 )}
-                <span className="plan-val">{offerAmount(1599).toLocaleString('en-IN')}</span>
-                <span className="plan-per">/ year{DIWALI_OFFER_ACTIVE ? ` · ${DIWALI_LABEL} ${DIWALI_PCT}% off` : ''}</span>
+                <span className="plan-val">{saQ.price.toLocaleString('en-IN')}</span>
+                <span className="plan-per">/ year{saQ.pct > 0 ? ` · ${saQ.label} ${saQ.pct}% off` : ''}</span>
               </div>
               <div className="royalty-badge gr">&#10003; 100% royalties</div>
               <ul className="plan-feats-mini">

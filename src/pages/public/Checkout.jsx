@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import '../../styles/checkout.css';
-import { DIWALI_OFFER_ACTIVE, DIWALI_PCT, DIWALI_LABEL, offerAmount } from '../../data/plans';
+import { usePricing } from '../../lib/usePricing';
 
 // ── Plan Data ──────────────────────────────────────────────
 const PLANS = {
@@ -23,6 +23,8 @@ export default function Checkout() {
   if (!PLANS[planKey]) planKey = 'single-artist';
   const currentPlan = planKey;
   const p = PLANS[currentPlan];
+  // Live price + any scheduled offer from the server (the same numbers Razorpay charges).
+  const { priceFor, loaded: pricesLoaded, failed: pricesFailed } = usePricing();
 
   const [artistCount, setArtistCount] = useState(5);
   const [scrolled, setScrolled] = useState(false);
@@ -51,22 +53,26 @@ export default function Checkout() {
   }, []);
 
   // ── Price calculation ────────────────────────────────────
-  // List amounts first, then the Diwali offer (base and extras discounted separately,
-  // same floor rounding as the backend) — `total` is what is shown and submitted.
-  const listBase = p.price;
+  // Main price and offer come from the server (admin "Plans & Offers"); the
+  // table above is only a fallback shown as a placeholder until it answers.
+  // Extra artists get the same % off, floored like the backend. `total` is what
+  // is shown and submitted.
+  const q = priceFor(planKey, p.price);
+  const listBase = q.list;
   const extraArtists = p.artistCounter ? Math.max(0, artistCount - 5) : 0;
   const listExtras = extraArtists * PER_ARTIST;
   const listTotal = listBase + listExtras;
-  const base = offerAmount(listBase);
-  const extras = offerAmount(listExtras);
+  const base = q.price;
+  const extras = q.pct > 0 ? Math.floor((listExtras * (100 - q.pct)) / 100) : listExtras;
   const total = base + extras;
-  const hasOffer = DIWALI_OFFER_ACTIVE && listTotal > 0;
+  const hasOffer = q.pct > 0 && listTotal > 0;
   const savings = listTotal - total;
+  const priceReady = pricesLoaded || p.price === 0;
   const baseLabel = p.artistCounter ? 'Base plan (5 artists)' : 'Plan price';
-  const basePriceText = '₹' + listBase.toLocaleString('en-IN');
+  const basePriceText = priceReady ? '₹' + listBase.toLocaleString('en-IN') : '₹…';
   const extraLabelText = 'Extra artists (' + extraArtists + ' × ₹' + PER_ARTIST.toLocaleString('en-IN') + ')';
   const extraPriceText = '₹' + listExtras.toLocaleString('en-IN');
-  const totalText = total === 0 ? 'Free' : '₹' + total.toLocaleString('en-IN');
+  const totalText = !priceReady ? '₹…' : total === 0 ? 'Free' : '₹' + total.toLocaleString('en-IN');
 
   function changeArtists(delta) {
     setArtistCount((prev) => {
@@ -109,6 +115,7 @@ export default function Checkout() {
     setErrors(nextErrors);
 
     if (!valid) { showToast('Please fill in all required fields.', 'error'); return; }
+    if (!priceReady) { showToast(pricesFailed ? "Couldn't load current prices. Please refresh." : 'Loading current prices…', 'error'); return; }
 
     setPaying(true);
 
@@ -121,8 +128,8 @@ export default function Checkout() {
       artist_count: p.artistCounter ? artistCount : undefined,
       total_amount: total,
       list_amount: listTotal,
-      discount_pct: hasOffer ? DIWALI_PCT : 0,
-      offer: hasOffer ? DIWALI_LABEL : undefined
+      discount_pct: hasOffer ? q.pct : 0,
+      offer: hasOffer ? q.label : undefined
     };
 
     fetch('/api/checkout/submit', {
@@ -220,7 +227,7 @@ export default function Checkout() {
                 Payment is processed securely after our team verifies your order. You'll receive a payment link on your phone and email within 2–4 working hours.
               </div>
 
-              <button className="btn-pay" id="btnPay" onClick={submitOrder} disabled={paying}>
+              <button className="btn-pay" id="btnPay" onClick={submitOrder} disabled={paying || !priceReady}>
                 {paying ? (
                   'Processing…'
                 ) : (
@@ -266,9 +273,9 @@ export default function Checkout() {
                   <span id="summaryExtraLabel">{extraLabelText}</span>
                   <strong id="summaryExtraPrice">{extraPriceText}</strong>
                 </div>
-                {hasOffer && (
+                {priceReady && hasOffer && (
                   <div className="summary-line" id="summaryOfferLine" style={{ color: '#2DCA72' }}>
-                    <span>🪔 {DIWALI_LABEL} (−{DIWALI_PCT}%)</span>
+                    <span>🪔 {q.label} (−{q.pct}%)</span>
                     <strong>−₹{savings.toLocaleString('en-IN')}</strong>
                   </div>
                 )}

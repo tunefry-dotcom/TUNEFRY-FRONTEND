@@ -18,6 +18,7 @@
     { "source": "/article/:slug", "destination": "/api/ssr" },
     { "source": "/daily-public", "destination": "/api/ssr" },
     { "source": "/signup", "destination": "/api/ssr" },
+    { "source": "/pricing", "destination": "/api/ssr" },
 
     { "source": "/dashboard", "destination": "/app-shell" },
     { "source": "/releases", "destination": "/app-shell" },

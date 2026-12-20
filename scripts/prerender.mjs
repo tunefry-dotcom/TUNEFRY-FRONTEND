@@ -14,7 +14,6 @@ const SERVER = path.join(DIST, 'server')
 
 export const PRERENDER_ROUTES = [
   '/services',
-  '/pricing',
   '/distribution',
   '/playlist-pitching',
   '/callertune',

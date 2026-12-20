@@ -4,6 +4,7 @@
 import { getHomeContent } from '../lib/home.js'
 import { getCategories, getPosts, getPostBySlug, getRelatedPosts } from '../lib/blog.js'
 import { getReview, getReviews } from '../lib/reviews.js'
+import { fetchPlans } from '../lib/billing.js'
 
 export const DAILY_PER_PAGE = 12 // keep in sync with PER_PAGE in pages/public/DailyPublic.jsx
 
@@ -38,8 +39,18 @@ export async function loadRouteData(pathname) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
   if (path === '/') {
-    const [home, reviews] = await Promise.all([settle(getHomeContent(), null), settle(getReviews(), null)])
-    return { status: 200, data: { home, reviews } }
+    const [home, reviews, plans] = await Promise.all([
+      settle(getHomeContent(), null),
+      settle(getReviews(), null),
+      settle(fetchPlans(), null),
+    ])
+    return { status: 200, data: { home, reviews, plans } }
+  }
+
+  // Prices are admin-editable and scheduled, so /pricing is rendered per request
+  // (not prerendered at build). Backend down -> shipped fallback prices, 200.
+  if (path === '/pricing') {
+    return { status: 200, data: { plans: await settle(fetchPlans(), null) } }
   }
 
   if (path === '/artists') {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { PLANS } from '../../data/plans'
+import { usePricing } from '../../lib/usePricing'
 
 function useScrollReveal() {
   useEffect(() => {
@@ -63,6 +63,7 @@ const FAQ_ITEMS = [
 ]
 
 export default function Pricing() {
+  const { plans: PLANS } = usePricing()
   useScrollReveal()
   const [faqOpen, setFaqOpen] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })

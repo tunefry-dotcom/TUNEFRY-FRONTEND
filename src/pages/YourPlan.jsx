@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { PLANS } from '../data/plans'
+import { usePricing } from '../lib/usePricing'
 import { getProfile } from '../lib/profile'
 import { startUpgrade, ProfileIncompleteError } from '../lib/payment'
 import { API_BASE } from '../lib/config'
@@ -16,6 +16,9 @@ function Check({ ck }) {
 
 export default function YourPlan() {
   const { user, refreshUser, loading } = useAuth()
+  // Live prices (incl. scheduled offers). Until the server answers, paid prices
+  // show a placeholder and their buttons stay disabled: never show a stale amount.
+  const { plans: PLANS, loaded: pricesLoaded, failed: pricesFailed } = usePricing()
   const navigate = useNavigate()
   const [busyPlan, setBusyPlan] = useState(null)
   const [toast, setToast] = useState({ show: false, type: 'success', msg: '' })
@@ -126,6 +129,10 @@ export default function YourPlan() {
 
       <div className="yp-section-title">All Plans</div>
 
+      {pricesFailed && (
+        <div className="yp-loading" role="alert">Couldn't load current prices. Please refresh the page.</div>
+      )}
+
       <div className="yp-grid">
         {PLANS.map((p, idx) => {
           const isCurrent = idx === currentRank
@@ -143,9 +150,9 @@ export default function YourPlan() {
               <div className="yp-card-icon">{p.icon}</div>
               <div className="yp-card-name">{p.name}</div>
               <div className="yp-card-tag">{p.tag}</div>
-              {p.offerBadge}
-              {p.priceStrike && <div style={{ fontSize: 12, color: 'var(--t3)', textDecoration: 'line-through', marginBottom: 2 }}>{p.priceStrike}</div>}
-              <div className="yp-price">₹{p.price}</div>
+              {pricesLoaded && p.offerBadge}
+              {pricesLoaded && p.priceStrike && <div style={{ fontSize: 12, color: 'var(--t3)', textDecoration: 'line-through', marginBottom: 2 }}>{p.priceStrike}</div>}
+              <div className="yp-price">{p.id === 'free' || pricesLoaded ? `₹${p.price}` : '₹…'}</div>
               <div className="yp-per">{p.per}</div>
               <div className={`yp-royalty ${p.royalty.cls}`}>{p.royalty.text}</div>
               <div className="yp-divider" />
@@ -159,7 +166,7 @@ export default function YourPlan() {
               {canChoose ? (
                 <button
                   className="yp-cta upgrade"
-                  disabled={busyPlan !== null}
+                  disabled={busyPlan !== null || (p.id !== 'free' && !pricesLoaded)}
                   onClick={() => p.id === 'free' ? handleSelectFree() : handleUpgrade(p.id)}
                 >
                   {busyPlan === p.id ? 'Processing…' : 'Choose Plan'}

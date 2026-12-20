@@ -3,36 +3,62 @@
 // Array order is ascending rank: free → single-song → starter → single-artist →
 // double-artist → label (index doubles as the tier rank for upgrade comparisons).
 
-// ── Diwali offer ───────────────────────────────────────────
-// Display-side mirror of the server's DIWALI_OFFER_* in billing/plans.py. The
-// server decides what is actually charged (Razorpay order amount); keep the two
-// in sync. Set DIWALI_OFFER_ACTIVE = false to show list prices again.
-export const DIWALI_OFFER_ACTIVE = false
-export const DIWALI_PCT = 10
-export const DIWALI_LABEL = 'Diwali Offer'
+// ── Live pricing ───────────────────────────────────────────
+// The prices below are only the SHIPPED FALLBACK (used until / unless the server
+// answers). What a plan costs right now, including any admin-scheduled offer, is
+// decided by the backend (GET /billing/plans -> admin "Plans & Offers") and merged
+// in by applyPricing(). The server is also what actually charges, so the page and
+// the charge cannot disagree.
 
-// Discounted whole-rupee amount (floor, same rounding as the backend).
-export const offerAmount = (rupees) =>
-  DIWALI_OFFER_ACTIVE && rupees > 0 ? Math.floor((rupees * (100 - DIWALI_PCT)) / 100) : rupees
+const fmtINR = (n) => Number(n).toLocaleString('en-IN')
 
-const fmtINR = (n) => n.toLocaleString('en-IN')
-
-// Returns the plan with the offer applied: price → discounted, priceStrike → list.
-export function withOffer(plan) {
-  const list = Number(String(plan.price).replace(/,/g, ''))
-  if (!DIWALI_OFFER_ACTIVE || !(list > 0)) return plan
+// Offer fields from one /billing/plans entry -> { list, price, pct, label, endsAt }.
+// `price` equals `list` (pct 0) when the plan is not discounted.
+export function priceFor(catalogue, id, fallbackList = 0) {
+  const c = Array.isArray(catalogue) ? catalogue.find((x) => x.id === id) : null
+  if (!c) return { list: fallbackList, price: fallbackList, pct: 0, label: null, endsAt: null, known: false }
+  const list = Number(c.price_inr)
+  const price = Number(c.offer_price_inr)
+  const discounted = list > 0 && price > 0 && price < list
   return {
-    ...plan,
-    price: fmtINR(offerAmount(list)),
-    priceStrike: '₹' + fmtINR(list),
-    listPrice: list,
-    offerPct: DIWALI_PCT,
-    offerBadge: (
-      <div style={{ display:'inline-flex',alignItems:'center',gap:6,background:'rgba(249,115,22,0.12)',border:'0.5px solid rgba(249,115,22,0.35)',borderRadius:100,padding:'4px 12px',fontSize:10.5,fontWeight:600,color:'#F97316',marginBottom:8,width:'fit-content' }}>
-        🪔 {DIWALI_LABEL} · {DIWALI_PCT}% off
-      </div>
-    ),
+    list,
+    price: discounted ? price : list,
+    pct: discounted ? Number(c.offer_pct) || Math.round(((list - price) * 100) / list) : 0,
+    label: discounted ? c.offer_label || 'Special offer' : null,
+    endsAt: discounted ? c.offer_ends_at || null : null,
+    known: true,
   }
+}
+
+function offerBadgeFor(label, pct) {
+  return (
+    <div style={{ display:'inline-flex',alignItems:'center',gap:6,background:'rgba(249,115,22,0.12)',border:'0.5px solid rgba(249,115,22,0.35)',borderRadius:100,padding:'4px 12px',fontSize:10.5,fontWeight:600,color:'#F97316',marginBottom:8,width:'fit-content' }}>
+      🪔 {label}{pct ? ` · ${pct}% off` : ''}
+    </div>
+  )
+}
+
+// Merge a /billing/plans response into the display catalogue: price → what is
+// charged, priceStrike → main price (only while an offer is live). With no
+// catalogue the shipped plans come back unchanged.
+export function applyPricing(plans, catalogue) {
+  if (!Array.isArray(catalogue)) return plans
+  return plans.map((plan) => {
+    const shipped = Number(String(plan.price).replace(/,/g, ''))
+    const q = priceFor(catalogue, plan.id, shipped)
+    if (!q.known) return plan
+    if (!(q.pct > 0)) return { ...plan, price: fmtINR(q.list) }
+    return {
+      ...plan,
+      price: fmtINR(q.price),
+      priceStrike: '₹' + fmtINR(q.list),
+      listPrice: q.list,
+      offerPct: q.pct,
+      offerLabel: q.label,
+      offerEndsAt: q.endsAt,
+      offerBadge: offerBadgeFor(q.label, q.pct),
+    }
+  })
 }
 
 const LIST_PLANS = [
@@ -201,5 +227,6 @@ const LIST_PLANS = [
   },
 ]
 
-// Catalogue the UI renders: list prices with the Diwali offer applied.
-export const PLANS = LIST_PLANS.map(withOffer)
+// Shipped catalogue (fallback prices, no offer). Pages should use usePricing()
+// (src/lib/usePricing.js) to get the live, offer-aware version.
+export const PLANS = LIST_PLANS
