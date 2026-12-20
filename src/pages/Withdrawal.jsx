@@ -2,6 +2,10 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { getBalance, getWithdrawalHistory, requestWithdrawal } from '../lib/earnings'
 
+// UPI payouts are switched off for now. Flip to true to bring the tab back; the UPI form,
+// submit branch and the UPI rows in Payout History are all still in place.
+const UPI_ENABLED = false
+
 const fmtRs = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function Toast({ toast }) {
@@ -57,7 +61,7 @@ export default function Withdrawal() {
   const submit = async () => {
     if (!eligible) return showToast('error', `Minimum withdrawal amount is ₹${fmtRs(minWithdrawal)}.`)
     let body
-    if (tab === 'bank') {
+    if (tab === 'bank' || !UPI_ENABLED) {
       if (!bankForm.name || !bankForm.accNo || !bankForm.ifsc || !bankForm.bankName) {
         return showToast('error', 'Please fill in all bank details.')
       }
@@ -141,8 +145,8 @@ export default function Withdrawal() {
           <span>Applicable <strong style={{ color: 'var(--text-primary)' }}>taxes (TDS)</strong> and platform/processing fees will be deducted from this amount before payout. Payouts are credited within <strong style={{ color: 'var(--text-primary)' }}>14 working days</strong>. Requesting a withdrawal sets your available balance to ₹0 until the next earnings update.</span>
         </div>
 
-        {/* Tabs */}
-        <div style={{ display: 'flex', gap: 0, background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.09)', borderRadius: 12, padding: 4, marginBottom: 24 }}>
+        {/* Tabs — hidden while only one method (bank) is offered */}
+        {UPI_ENABLED && <div style={{ display: 'flex', gap: 0, background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.09)', borderRadius: 12, padding: 4, marginBottom: 24 }}>
           {[
             { key: 'bank', label: 'Bank Transfer', icon: <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, stroke: 'currentColor', fill: 'none', strokeWidth: 1.8 }}><line x1="3" y1="22" x2="21" y2="22"/><rect x="6" y="2" width="12" height="20" rx="2"/></svg> },
             { key: 'upi', label: 'UPI', icon: <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, stroke: 'currentColor', fill: 'none', strokeWidth: 1.8 }}><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 10l2 2 4-4"/></svg> },
@@ -152,9 +156,9 @@ export default function Withdrawal() {
               {t.icon}{t.label}
             </div>
           ))}
-        </div>
+        </div>}
 
-        {tab === 'bank' ? (
+        {tab === 'bank' || !UPI_ENABLED ? (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               {[

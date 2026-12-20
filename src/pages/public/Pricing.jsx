@@ -254,11 +254,14 @@ export default function Pricing() {
             <div className="sec-eyebrow">FAQ</div>
             <h2 className="sec-title">Frequently asked questions</h2>
           </div>
-          <div className="faq-grid">
+          {/* `au` lives on the static grid, not the items: the reveal adds `vis` to the
+              element imperatively, and an item whose className changes on open/close
+              would have React rewrite the attribute and drop `vis` (card fades out). */}
+          <div className="faq-grid au">
             {FAQ_ITEMS.map(({ q, a }, i) => (
               <div
                 key={q}
-                className={`faq-item au${i > 0 ? ` au-d${Math.min(i % 2, 2)}` : ''}${faqOpen === i ? ' open' : ''}`}
+                className={`faq-item${faqOpen === i ? ' open' : ''}`}
               >
                 <div className="faq-q" onClick={() => setFaqOpen(faqOpen === i ? null : i)}>
                   <span>{q}</span>

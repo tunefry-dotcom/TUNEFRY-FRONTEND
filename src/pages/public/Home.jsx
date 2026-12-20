@@ -118,6 +118,15 @@ const FALLBACK_QUOTES = [
   { artist_name: 'Arjun Verma', role: 'Electronic Producer', rating: 5, review_text: 'The WhatsApp support alone sets Tunefry apart. Got a real person helping me fix a metadata issue within minutes. This is how artist relations should be done.' },
 ]
 
+// Shipped values, used until the admin saves their own (Master Home).
+const DEFAULT_HERO_CARD = { song_title: 'Midnight Frequencies', artist_name: 'Krantiveer', platform_label: 'Spotify', total_streams: '230K', revenue: '\u20b918,300' }
+const DEFAULT_SITE_NUMBERS = { platforms: '100+', artists: '3K+' }
+
+// "3K+" -> ['3K', '+'] so the number keeps its highlight and the suffix stays plain.
+const splitHeadline = (v) => { const m = String(v).match(/^([\d.,]+[KkMm]?)(.*)$/); return m ? [m[1], m[2]] : [String(v), ''] }
+// "230K" -> ['230', 'K'] for the small unit letter next to the stream count.
+const splitUnit = (v) => { const m = String(v).match(/^(.*\d)([A-Za-z]+)$/); return m ? [m[1], m[2]] : [String(v), ''] }
+
 const QUOTE_DELAYS = ['', ' au-d1', ' au-d2', ' au-d3', ' au-d4', ' au-d5']
 
 export default function Home() {
@@ -144,6 +153,11 @@ export default function Home() {
       ? homeContent.artists.map((a) => ({ artist_name: a.name, cover_image_url: a.image_url, genre: a.genre, city: a.city, yt_video_id: a.yt_video_id }))
       : ARTIST_CARDS.map((c) => ({ grad: c.grad, overlay: c.overlay }))
   const displayQuotes = quotes.length > 0 ? quotes : FALLBACK_QUOTES
+  const hero = { ...DEFAULT_HERO_CARD, ...(homeContent?.hero_card || {}) }
+  const nums = { ...DEFAULT_SITE_NUMBERS, ...(homeContent?.site_numbers || {}) }
+  const [platNum, platSuffix] = splitHeadline(nums.platforms)
+  const [artNum, artSuffix] = splitHeadline(nums.artists)
+  const [streamNum, streamUnit] = splitUnit(hero.total_streams)
   const displayYtCards = homeContent?.yt_testimonials?.length > 0 ? homeContent.yt_testimonials : YT_CARDS
 
   useEffect(() => {
@@ -207,7 +221,7 @@ export default function Home() {
           <div className="hero-left au">
             <div className="hero-badge">
               <span className="badge-dot" />
-              100% Royalty &middot; 100+ Platforms &middot; Instant Distribution
+              100% Royalty &middot; {nums.platforms} Platforms &middot; Instant Distribution
             </div>
             <h1>
               Get Your Music<br />Heard <em>Worldwide</em>
@@ -221,7 +235,7 @@ export default function Home() {
             </div>
             <div className="hero-stats">
               <div className="hero-stat">
-                <span className="stat-val"><span>100</span>+</span>
+                <span className="stat-val"><span>{platNum}</span>{platSuffix}</span>
                 <span className="stat-lbl">Platforms</span>
               </div>
               <div className="hero-stat-sep" />
@@ -231,7 +245,7 @@ export default function Home() {
               </div>
               <div className="hero-stat-sep" />
               <div className="hero-stat">
-                <span className="stat-val"><span>10K</span>+</span>
+                <span className="stat-val"><span>{artNum}</span>{artSuffix}</span>
                 <span className="stat-lbl">Artists</span>
               </div>
               <div className="hero-stat-sep" />
@@ -255,8 +269,8 @@ export default function Home() {
                   <span className="live-badge"><span className="live-dot" /> LIVE</span>
                 </div>
                 <div className="now-playing">
-                  <div className="np-title">Midnight Frequencies</div>
-                  <div className="np-artist">by Krantiveer &bull; Spotify</div>
+                  <div className="np-title">{hero.song_title}</div>
+                  <div className="np-artist">by {hero.artist_name} &bull; {hero.platform_label}</div>
                   <div className="np-progress"><div className="np-bar" /></div>
                   <div className="np-times"><span>1:47</span><span>4:12</span></div>
                 </div>
@@ -268,11 +282,11 @@ export default function Home() {
                 <div className="card-stats">
                   <div className="card-stat">
                     <div className="cs-label">Total Streams</div>
-                    <div className="cs-val">230<span style={{ fontSize: '16px', color: 'var(--t3)' }}>K</span></div>
+                    <div className="cs-val">{streamNum}{streamUnit && <span style={{ fontSize: '16px', color: 'var(--t3)' }}>{streamUnit}</span>}</div>
                   </div>
                   <div className="card-stat">
                     <div className="cs-label">Revenue</div>
-                    <div className="cs-val green">&#8377;18,300</div>
+                    <div className="cs-val green">{hero.revenue}</div>
                   </div>
                 </div>
               </div>
@@ -285,7 +299,7 @@ export default function Home() {
                   </svg>
                 </div>
                 <div className="fb-text">
-                  <span className="fb-val">100+</span>
+                  <span className="fb-val">{nums.platforms}</span>
                   <span className="fb-lbl">Platforms</span>
                 </div>
               </div>
@@ -513,9 +527,9 @@ export default function Home() {
       <div className="stats-band-wrap">
         <div className="stats-inner au">
           {[
-            { val: '100+', lbl: 'Global Platforms' },
+            { val: nums.platforms, lbl: 'Global Platforms' },
             { val: '100%', lbl: 'Royalties to Artists' },
-            { val: '10K+', lbl: 'Artists Served' },
+            { val: nums.artists, lbl: 'Artists Served' },
             { val: '24h', lbl: 'Average Delivery Time' },
           ].map(({ val, lbl }) => (
             <div key={lbl} className="stat-block">
@@ -570,7 +584,7 @@ export default function Home() {
               <div className="bento-icon">🌐</div>
               <h3>Truly global reach</h3>
               <div className="platforms-display" style={{ marginTop: '16px' }}>
-                <div className="platforms-big">100+</div>
+                <div className="platforms-big">{nums.platforms}</div>
                 <div className="platforms-sub">Platforms in 180+ countries</div>
               </div>
             </div>
@@ -806,27 +820,20 @@ export default function Home() {
               >
                 Popular Artists
               </div>
-              <div className="inner-grid2" style={{ gap: '12px' }}>
-                {homeContent?.popular_artist_links?.[0] && (
+              {/* Stacked (not side-by-side) and 232px tall so the whole Spotify
+                  artist embed, including its track list, is visible. */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {(homeContent?.popular_artist_links || []).slice(0, 2).map((url, i) => url && (
                   <div
+                    key={i}
                     style={{
                       background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
                       border: '0.5px solid rgba(255,255,255,0.08)', padding: '12px',
                     }}
                   >
-                    <SpotifyEmbed url={homeContent.popular_artist_links[0]} height={152} title="Artist 1" />
+                    <SpotifyEmbed url={url} height={232} title={`Artist ${i + 1}`} />
                   </div>
-                )}
-                {homeContent?.popular_artist_links?.[1] && (
-                  <div
-                    style={{
-                      background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
-                      border: '0.5px solid rgba(255,255,255,0.08)', padding: '12px',
-                    }}
-                  >
-                    <SpotifyEmbed url={homeContent.popular_artist_links[1]} height={152} title="Artist 2" />
-                  </div>
-                )}
+                ))}
               </div>
             </div>
             <div>
@@ -1201,8 +1208,8 @@ export default function Home() {
               >
                 {[
                   { val: '2020', lbl: 'Founded' },
-                  { val: '10K+', lbl: 'Artists' },
-                  { val: '100+', lbl: 'Platforms' },
+                  { val: nums.artists, lbl: 'Artists' },
+                  { val: nums.platforms, lbl: 'Platforms' },
                 ].map(({ val, lbl }, idx) => (
                   <div key={lbl} style={{ display: 'flex', alignItems: 'center', gap: 'clamp(12px,4vw,32px)' }}>
                     {idx > 0 && (

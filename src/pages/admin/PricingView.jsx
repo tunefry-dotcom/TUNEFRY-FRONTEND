@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { API_BASE as BASE } from '../../lib/config.js'
 import DateTimePicker from '../../components/admin/DateTimePicker'
+import { PLANS as SHIPPED_PLANS } from '../../data/plans.jsx'
 import {
   PAID_PLANS, EVENT_PRESETS, STATUS_STYLE, emptyForm, formFromOffer, fmtIst, pctOff,
   validateOfferForm, offerBody,
@@ -17,6 +18,14 @@ const btn = (primary, disabled) => ({
   padding: '.5rem 1rem', borderRadius: 8, fontSize: '.84rem', fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
   border: primary ? 'none' : '1px solid #2a2a2a', background: primary ? 'linear-gradient(135deg,#ff6b2b,#ff4500)' : '#141414', color: primary ? '#fff' : '#d1d5db',
 })
+const MARKS = [
+  { v: 'green', label: 'Green tick' },
+  { v: 'orange', label: 'Orange tick' },
+  { v: 'faded', label: 'Faded tick' },
+  { v: 'cross', label: 'Cross (not included)' },
+]
+const shippedFeats = (id) => (SHIPPED_PLANS.find((p) => p.id === id)?.feats || []).map(({ ck, text }) => ({ ck, text }))
+const sameFeats = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const money = (n) => '₹' + Number(n).toLocaleString('en-IN')
 
 export default function PricingView({ secret, onSessionExpired }) {
@@ -33,6 +42,11 @@ export default function PricingView({ secret, onSessionExpired }) {
   const [formError, setFormError] = useState('')
   const [confirmOffer, setConfirmOffer] = useState(false)
   const [savingOffer, setSavingOffer] = useState(false)
+
+  const [openPlan, setOpenPlan] = useState(null) // plan id whose points are being edited
+  const [featsDraft, setFeatsDraft] = useState([])
+  const [featsConfirm, setFeatsConfirm] = useState(false)
+  const [savingFeats, setSavingFeats] = useState(false)
 
   const H = { 'X-Admin-Secret': secret, 'Content-Type': 'application/json' }
 
@@ -108,6 +122,28 @@ export default function PricingView({ secret, onSessionExpired }) {
     catch (e) { setError(e.message) }
   }
 
+  // What a plan shows today: the admin's saved list, else the shipped one.
+  const currentFeats = (id) => {
+    const saved = (data?.plans || []).find((p) => p.plan === id)?.feats
+    return Array.isArray(saved) && saved.length ? saved.map(({ ck, text }) => ({ ck, text })) : shippedFeats(id)
+  }
+  function openFeats(id) {
+    if (openPlan === id) { setOpenPlan(null); return }
+    setOpenPlan(id); setFeatsDraft(currentFeats(id)); setFeatsConfirm(false); setError(''); setNotice('')
+  }
+  const editDraft = (fn) => { setFeatsDraft((d) => fn([...d])); setFeatsConfirm(false) }
+  const featsProblem = featsDraft.find((f) => !f.text.trim()) ? 'Fill in or delete the empty point.' : ''
+  const featsDirty = openPlan ? !sameFeats(featsDraft, currentFeats(openPlan)) : false
+
+  async function saveFeats(list) {
+    setSavingFeats(true); setError(''); setNotice('')
+    try {
+      apply(await call(`/plans/${openPlan}/feats`, { method: 'PUT', body: JSON.stringify({ feats: list }) }))
+      setNotice(list.length ? 'Plan points saved. Customers see them within a minute.' : 'Plan points reset to the default list.')
+      setOpenPlan(null); setFeatsConfirm(false)
+    } catch (e) { setError(e.message) } finally { setSavingFeats(false) }
+  }
+
   const setField = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setConfirmOffer(false); setFormError('') }
   const setPrice = (id, v) => { setForm((f) => ({ ...f, prices: { ...f.prices, [id]: v } })); setConfirmOffer(false); setFormError('') }
 
@@ -164,6 +200,66 @@ export default function PricingView({ secret, onSessionExpired }) {
                 </>
               )}
             </div>
+          </div>
+
+          {/* Plan feature points */}
+          <div style={card}>
+            <div style={{ fontWeight: 600, marginBottom: '.3rem' }}>Plan points</div>
+            <div style={{ color: '#9ca3af', fontSize: '.8rem', marginBottom: '.8rem' }}>
+              The tick / cross list on each plan card (Pricing page and Your Plan). Add, reword, reorder or delete points.
+            </div>
+            {data.plans.map((p) => {
+              const isOpen = openPlan === p.plan
+              const custom = Array.isArray(p.feats) && p.feats.length > 0
+              return (
+                <div key={p.plan} style={{ borderTop: '1px solid #1f1f1f', padding: '.6rem 0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <strong style={{ flex: 1, minWidth: 140 }}>{p.name}
+                      <span style={{ color: custom ? '#4ade80' : '#6b7280', fontWeight: 400, fontSize: '.74rem', marginLeft: 8 }}>
+                        {custom ? 'edited' : 'default list'}
+                      </span>
+                    </strong>
+                    <button style={{ ...btn(false), padding: '.35rem .8rem' }} onClick={() => openFeats(p.plan)}>{isOpen ? 'Close' : 'Edit points'}</button>
+                  </div>
+
+                  {isOpen && (
+                    <div style={{ marginTop: '.7rem' }}>
+                      {featsDraft.map((f, i) => (
+                        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+                          <select aria-label={`Mark for point ${i + 1}`} style={{ ...input, width: 'auto', flexShrink: 0 }} value={f.ck}
+                            onChange={(e) => editDraft((d) => { d[i] = { ...d[i], ck: e.target.value }; return d })}>
+                            {MARKS.map((m) => <option key={m.v} value={m.v}>{m.label}</option>)}
+                          </select>
+                          <input aria-label={`Text for point ${i + 1}`} style={input} value={f.text} maxLength={120}
+                            onChange={(e) => editDraft((d) => { d[i] = { ...d[i], text: e.target.value }; return d })} />
+                          <button type="button" aria-label="Move up" disabled={i === 0} style={{ ...btn(false, i === 0), padding: '.4rem .6rem' }}
+                            onClick={() => editDraft((d) => { [d[i - 1], d[i]] = [d[i], d[i - 1]]; return d })}>↑</button>
+                          <button type="button" aria-label="Move down" disabled={i === featsDraft.length - 1} style={{ ...btn(false, i === featsDraft.length - 1), padding: '.4rem .6rem' }}
+                            onClick={() => editDraft((d) => { [d[i + 1], d[i]] = [d[i], d[i + 1]]; return d })}>↓</button>
+                          <button type="button" aria-label="Delete point" style={{ ...btn(false), padding: '.4rem .6rem', color: '#f87171' }}
+                            onClick={() => editDraft((d) => { d.splice(i, 1); return d })}>✕</button>
+                        </div>
+                      ))}
+                      <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '.6rem' }}>
+                        <button style={btn(false, featsDraft.length >= 40)} disabled={featsDraft.length >= 40}
+                          onClick={() => editDraft((d) => [...d, { ck: 'green', text: '' }])}>+ Add point</button>
+                        {custom && <button style={btn(false)} onClick={() => saveFeats([])} disabled={savingFeats}>Reset to default list</button>}
+                        {!featsConfirm ? (
+                          <button style={btn(true, !featsDirty || !!featsProblem)} disabled={!featsDirty || !!featsProblem} onClick={() => setFeatsConfirm(true)}>Review changes</button>
+                        ) : (
+                          <>
+                            <span style={{ color: '#fbbf24', fontSize: '.84rem' }}>This replaces the {p.name} card&apos;s list for every customer.</span>
+                            <button style={btn(true, savingFeats)} disabled={savingFeats} onClick={() => saveFeats(featsDraft.map(({ ck, text }) => ({ ck, text: text.trim() })))}>{savingFeats ? 'Saving…' : 'Confirm & save'}</button>
+                            <button style={btn(false)} onClick={() => setFeatsConfirm(false)}>Cancel</button>
+                          </>
+                        )}
+                      </div>
+                      {featsProblem && <div role="alert" style={{ color: '#fca5a5', fontSize: '.8rem', marginTop: 6 }}>{featsProblem}</div>}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
 
           {/* Events */}

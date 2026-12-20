@@ -43,7 +43,15 @@ function offerBadgeFor(label, pct) {
 // catalogue the shipped plans come back unchanged.
 export function applyPricing(plans, catalogue) {
   if (!Array.isArray(catalogue)) return plans
-  return plans.map((plan) => {
+  return plans.map((shippedPlan) => {
+    // Admin-edited feature points (Plans & Offers) replace the shipped list; null/empty
+    // keeps it. Marks are validated server-side, but guard anyway so a bad row can't
+    // blank out a pricing card.
+    const entry = catalogue.find((x) => x.id === shippedPlan.id)
+    const edited = Array.isArray(entry?.feats)
+      ? entry.feats.filter((f) => f && typeof f.text === 'string' && f.text.trim())
+      : []
+    const plan = edited.length ? { ...shippedPlan, feats: edited } : shippedPlan
     const shipped = Number(String(plan.price).replace(/,/g, ''))
     const q = priceFor(catalogue, plan.id, shipped)
     if (!q.known) return plan

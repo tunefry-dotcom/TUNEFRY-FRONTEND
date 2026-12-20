@@ -33,3 +33,17 @@ export async function uploadArtistImage(secret, file) {
   if (!res.ok) throw new Error(json.detail || 'Upload failed')
   return json.url
 }
+
+// Headline numbers shown on the public site, login and signup. The admin edits them in
+// Master Home; these are the shipped values used until that loads (or if it fails).
+export const DEFAULT_SITE_NUMBERS = { platforms: '100+', artists: '3K+' }
+
+let siteNumbersPromise = null
+export function getSiteNumbers() {
+  if (!siteNumbersPromise) {
+    siteNumbersPromise = getHomeContent()
+      .then((d) => ({ ...DEFAULT_SITE_NUMBERS, ...(d?.site_numbers || {}) }))
+      .catch(() => DEFAULT_SITE_NUMBERS)
+  }
+  return siteNumbersPromise
+}

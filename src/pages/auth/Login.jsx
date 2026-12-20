@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { login as apiLogin } from '../../lib/auth'
 import { useAuth } from '../../context/AuthContext'
 import Seo from '../../seo/Seo'
 import { metaFor } from '../../seo/meta'
+import { getSiteNumbers, DEFAULT_SITE_NUMBERS } from '../../lib/home'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -13,6 +14,8 @@ export default function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [googleSoon, setGoogleSoon] = useState(false)
+  const [nums, setNums] = useState(DEFAULT_SITE_NUMBERS)
+  useEffect(() => { getSiteNumbers().then(setNums) }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -126,7 +129,7 @@ export default function Login() {
 
         {/* Social Proof */}
         <div className="auth-social-proof">
-          {['10,000+ Artists', '50+ Platforms', 'Instant Payout'].map((t) => (
+          {[`${nums.artists} Artists`, `${nums.platforms} Platforms`, 'Instant Payout'].map((t) => (
             <div key={t} className="proof-chip">
               <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
               {t}

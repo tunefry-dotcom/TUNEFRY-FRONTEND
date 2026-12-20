@@ -37,7 +37,8 @@
 /* ── HERO ── */
 .hero {
   min-height: 100vh; display: flex; align-items: flex-start;
-  padding: 52px 40px 80px; position: relative; overflow: hidden;
+  /* top = 62px fixed nav + breathing room, so the badge never sits under the header */
+  padding: 112px 40px 80px; position: relative; overflow: hidden;
 }
 .hero-grid {
   position: absolute; inset: 0; pointer-events: none;
@@ -474,7 +475,7 @@
 @media(max-width:640px) { .mig-cards-grid { grid-template-columns: 1fr; } }
 @media(max-width:768px) {
   .pad-section,.mig-section,.about-section,.how,.features,.testimonials,.pricing-teaser { padding: 64px 20px !important; }
-  .hero { padding: 80px 20px 60px; min-height: auto; }
+  .hero { padding: 100px 20px 60px; min-height: auto; }
   .hero h1 { font-size: clamp(40px,10vw,64px); letter-spacing: -2px; }
   .steps-grid { grid-template-columns: 1fr; gap: 12px; }
   .step-card:first-child,.step-card:last-child { border-radius: 16px; }

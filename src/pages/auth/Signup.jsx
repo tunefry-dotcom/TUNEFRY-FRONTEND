@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { signup as apiSignup } from '../../lib/auth'
 import Seo from '../../seo/Seo'
 import { metaFor } from '../../seo/meta'
+import { getSiteNumbers, DEFAULT_SITE_NUMBERS } from '../../lib/home'
 
 export default function Signup() {
   const [searchParams] = useSearchParams()
+  const [nums, setNums] = useState(DEFAULT_SITE_NUMBERS)
+  useEffect(() => { getSiteNumbers().then(setNums) }, [])
   const [showPass, setShowPass] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [form, setForm] = useState({
@@ -187,7 +190,7 @@ export default function Signup() {
         </div>
 
         <div className="auth-social-proof">
-          {['10,000+ Artists', '50+ Platforms', 'Instant Payout'].map((t) => (
+          {[`${nums.artists} Artists`, `${nums.platforms} Platforms`, 'Instant Payout'].map((t) => (
             <div key={t} className="proof-chip">
               <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
               {t}

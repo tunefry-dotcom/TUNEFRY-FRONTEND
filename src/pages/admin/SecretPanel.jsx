@@ -1446,6 +1446,10 @@ function PurchasesView({ secret, onSessionExpired }) {
 }
 
 // ── Master Home view ────────────────────────────────────────────────────────
+// Same values the public site shows when nothing has been saved (backend home/schemas.py).
+const HERO_CARD_DEFAULTS = { song_title: 'Midnight Frequencies', artist_name: 'Krantiveer', platform_label: 'Spotify', total_streams: '230K', revenue: '\u20b918,300' }
+const SITE_NUMBERS_DEFAULTS = { platforms: '100+', artists: '3K+' }
+
 function MasterHomeView({ secret, onSessionExpired }) {
   const [homeData, setHomeData] = useState({
     artists: [],
@@ -1454,6 +1458,8 @@ function MasterHomeView({ secret, onSessionExpired }) {
     latest_release_link: '',
     popular_artist_links: ['', ''],
     top_hits_links: ['', '', '', '', ''],
+    hero_card: { ...HERO_CARD_DEFAULTS },
+    site_numbers: { ...SITE_NUMBERS_DEFAULTS },
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -1480,6 +1486,8 @@ function MasterHomeView({ secret, onSessionExpired }) {
             d.popular_artist_links?.[1] || '',
           ],
           top_hits_links: Array.from({ length: 5 }, (_, i) => d.top_hits_links?.[i] || ''),
+          hero_card: { ...HERO_CARD_DEFAULTS, ...(d.hero_card || {}) },
+          site_numbers: { ...SITE_NUMBERS_DEFAULTS, ...(d.site_numbers || {}) },
         })
       })
       .catch(() => {})
@@ -1497,6 +1505,8 @@ function MasterHomeView({ secret, onSessionExpired }) {
         latest_release_link: homeData.latest_release_link || null,
         popular_artist_links: homeData.popular_artist_links.filter(Boolean),
         top_hits_links: homeData.top_hits_links.filter(Boolean),
+        hero_card: homeData.hero_card,
+        site_numbers: homeData.site_numbers,
       }
       const res = await fetch(`${BASE}/admin/home`, {
         method: 'PUT',
@@ -1607,6 +1617,49 @@ function MasterHomeView({ secret, onSessionExpired }) {
         <ReviewsManager secret={secret} onSessionExpired={onSessionExpired} kind="quote" />
       </div>
 
+      {/* Hero sample card */}
+      <div style={card}>
+        <div style={secLabel}>Hero Sample Card</div>
+        <p style={{ color: '#555', fontSize: '.8rem', margin: '0 0 12px' }}>
+          The &quot;Sample · Now Playing&quot; card at the top of the home page. Free text, e.g. streams <code>230K</code>, revenue <code>₹18,300</code>.
+          The ₹ plan-price badge next to it follows Plans &amp; Offers automatically.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '10px' }}>
+          {[
+            ['song_title', 'Song name'],
+            ['artist_name', 'Artist name'],
+            ['platform_label', 'Platform shown'],
+            ['total_streams', 'Total streams'],
+            ['revenue', 'Revenue'],
+          ].map(([k, lbl]) => (
+            <div key={k}>
+              <div style={{ color: '#555', fontSize: '.77rem', marginBottom: '4px' }}>{lbl}</div>
+              <input value={homeData.hero_card[k] ?? ''} maxLength={60}
+                onChange={(e) => setHomeData((prev) => ({ ...prev, hero_card: { ...prev.hero_card, [k]: e.target.value } }))}
+                style={inp} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Site numbers */}
+      <div style={card}>
+        <div style={secLabel}>Site Numbers</div>
+        <p style={{ color: '#555', fontSize: '.8rem', margin: '0 0 12px' }}>
+          Used on the home page (hero stats, stats band, About), the login / signup chips and the floating platforms badge. Type them as you want them shown, e.g. <code>100+</code> and <code>3K+</code>.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '10px' }}>
+          {[['platforms', 'Platforms'], ['artists', 'Artists']].map(([k, lbl]) => (
+            <div key={k}>
+              <div style={{ color: '#555', fontSize: '.77rem', marginBottom: '4px' }}>{lbl}</div>
+              <input value={homeData.site_numbers[k] ?? ''} maxLength={12}
+                onChange={(e) => setHomeData((prev) => ({ ...prev, site_numbers: { ...prev.site_numbers, [k]: e.target.value } }))}
+                style={inp} />
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* YouTube Testimonials */}
       <div style={card}>
         <div style={secLabel}>YouTube Testimonials</div>
@@ -1658,7 +1711,7 @@ function MasterHomeView({ secret, onSessionExpired }) {
       {/* Popular Artists */}
       <div style={card}>
         <div style={secLabel}>Popular Artists</div>
-        <p style={{ color: '#555', fontSize: '.8rem', margin: '0 0 12px' }}>Two Spotify links shown as side-by-side embed cards.</p>
+        <p style={{ color: '#555', fontSize: '.8rem', margin: '0 0 12px' }}>Two Spotify artist links shown one above the other.</p>
         {[0, 1].map((i) => (
           <div key={i} style={{ marginBottom: '10px' }}>
             <div style={{ color: '#555', fontSize: '.77rem', marginBottom: '4px' }}>Artist {i + 1}</div>

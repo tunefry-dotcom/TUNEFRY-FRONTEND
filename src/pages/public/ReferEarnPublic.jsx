@@ -230,11 +230,12 @@ export default function ReferEarnPublic() {
             <div className="sec-eyebrow">FAQ</div>
             <h2 className="sec-title">Questions about the program</h2>
           </div>
-          <div className="ref-faq-list">
+          {/* `au` on the static list, not the items: see Pricing.jsx FAQ for why. */}
+          <div className="ref-faq-list au">
             {REF_FAQS.map(({ q, a }, i) => (
               <div
                 key={q}
-                className={`faq-item au${i > 0 ? ` au-d${Math.min(i, 4)}` : ''}${faqOpen === i ? ' open' : ''}`}
+                className={`faq-item${faqOpen === i ? ' open' : ''}`}
               >
                 <div className="faq-q" onClick={() => setFaqOpen(faqOpen === i ? null : i)}>
                   <span>{q}</span>

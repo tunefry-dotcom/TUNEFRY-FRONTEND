@@ -727,7 +727,7 @@ img { max-width: 100%; display: block; }
 /* ── Overview date-range picker ─────────────────────────────────── */
 .range-picker { position: relative; }
 .range-menu {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 190px; margin: 0; padding: 6px; list-style: none;
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; min-width: 190px; margin: 0; padding: 6px; list-style: none;
   background: rgba(24, 20, 16, 0.98); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--radius-md);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
 }
@@ -939,6 +939,9 @@ img { max-width: 100%; display: block; }
 .page-header {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 28px; flex-wrap: wrap; gap: 16px;
+  /* Own stacking level above the .animate-in cards that follow, so dropdowns
+     opened from the header (date-range picker) are not painted under them. */
+  position: relative; z-index: 40;
 }
 .page-title {
   font-family: var(--font-display); font-size: 42px; font-weight: 800;
