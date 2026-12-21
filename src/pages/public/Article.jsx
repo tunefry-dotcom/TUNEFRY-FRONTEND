@@ -6,6 +6,8 @@ import { useInitialData } from '../../ssr/InitialData'
 import Seo from '../../seo/Seo'
 import { SITE_URL } from '../../seo/head'
 import BlogBody from '../../components/blog/BlogBody'
+import AdSlot from '../../components/AdSlot'
+import { AD_SLOTS } from '../../lib/ads'
 import { blogImageAlt } from '../../lib/blogImage'
 import '../../styles/article.css'
 
@@ -266,6 +268,7 @@ export default function Article() {
           <div className="prose">
             <BlogBody text={post.body || ''} inlineImage={inlineImage} />
           </div>
+          <AdSlot key={post.slug || slug} slot={AD_SLOTS.article} />
         </div>
 
         {/* SIDEBAR */}

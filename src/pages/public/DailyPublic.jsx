@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getCategories, getPosts } from '../../lib/blog'
 import { API_BASE } from '../../lib/config'
 import { useInitialData } from '../../ssr/InitialData'
+import AdSlot from '../../components/AdSlot'
+import { AD_SLOTS } from '../../lib/ads'
 
 function useScrollReveal(deps) {
   useEffect(() => {
@@ -236,6 +238,8 @@ export default function DailyPublic() {
               </div>
             </>
           )}
+
+          {posts.length > 0 && <AdSlot slot={AD_SLOTS.daily} />}
 
           {/* Pagination */}
           {totalPages > 1 && (
