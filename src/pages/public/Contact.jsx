@@ -112,11 +112,11 @@ export default function Contact() {
           <h2 className="faq-title au">Frequently Asked Questions</h2>
           <div className="faq-item au">
             <h3>What is TuneFry?</h3>
-            <p>TuneFry is a music promotion marketplace that helps artists get real visibility with playlisting, content promotion, and expert guidance.</p>
+            <p>Tunefry is a music distributor. We deliver your songs and albums to 100+ streaming platforms such as Spotify, Apple Music and JioSaavn, and report how they perform.</p>
           </div>
           <div className="faq-item au au-d1">
-            <h3>How does TuneFry promote music?</h3>
-            <p>We use curated playlists, social media influencer collaborations, and targeted strategies based on your music genre and goals.</p>
+            <h3>How does Tunefry distribute my music?</h3>
+            <p>Upload your release and its details, and our team reviews it and delivers it to the streaming platforms. Most releases go live within 24&ndash;48 working hours on premium plans, and up to 10 working days on the Free plan.</p>
           </div>
           <div className="faq-item au au-d2">
             <h3>How can I join Tunefry?</h3>

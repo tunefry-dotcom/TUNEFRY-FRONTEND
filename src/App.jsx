@@ -25,6 +25,7 @@ import Callertune from './pages/public/Callertune'
 import SongTransfer from './pages/public/SongTransfer'
 import ContentId from './pages/public/ContentId'
 import Contact from './pages/public/Contact'
+import About from './pages/public/About'
 import Article from './pages/public/Article'
 import Reviews from './pages/public/Reviews'
 import ReviewPage from './pages/public/ReviewPage'
@@ -99,6 +100,7 @@ export default function App({ initialData = null }) {
           <Route path="/song-transfer" element={<SongTransfer />} />
           <Route path="/content-id" element={<ContentId />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/about" element={<About />} />
           <Route path="/article/:slug" element={<Article />} />
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/reviews/:slug" element={<ReviewPage />} />

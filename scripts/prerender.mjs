@@ -22,6 +22,7 @@ export const PRERENDER_ROUTES = [
   '/song-transfer',
   '/content-id',
   '/trending',
+  '/about',
   '/contact',
   '/terms',
   '/privacy',

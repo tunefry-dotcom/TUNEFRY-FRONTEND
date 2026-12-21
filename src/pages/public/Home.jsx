@@ -159,6 +159,13 @@ export default function Home() {
   const [artNum, artSuffix] = splitHeadline(nums.artists)
   const [streamNum, streamUnit] = splitUnit(hero.total_streams)
   const displayYtCards = homeContent?.yt_testimonials?.length > 0 ? homeContent.yt_testimonials : YT_CARDS
+  // Sections fed by admin-set Spotify links render only when there is something to show,
+  // so the page never carries bare headings or placeholder cards.
+  const trendingLinks = (homeContent?.trending_links || []).filter(Boolean)
+  const latestReleaseLink = homeContent?.latest_release_link || ''
+  const popularArtistLinks = (homeContent?.popular_artist_links || []).filter(Boolean).slice(0, 2)
+  const topHitsLinks = (homeContent?.top_hits_links || []).filter(Boolean)
+  const hasSpotifySection = !!latestReleaseLink || popularArtistLinks.length > 0 || topHitsLinks.length > 0
 
   useEffect(() => {
     if (ssrHome) return
@@ -221,13 +228,13 @@ export default function Home() {
           <div className="hero-left au">
             <div className="hero-badge">
               <span className="badge-dot" />
-              100% Royalty &middot; {nums.platforms} Platforms &middot; Instant Distribution
+              Up to 100% Royalty &middot; {nums.platforms} Platforms &middot; Instant Distribution
             </div>
             <h1>
               Get Your Music<br />Heard <em>Worldwide</em>
             </h1>
             <p className="hero-sub">
-              Distribute your music to 100+ streaming platforms, keep 100% of your royalties, and grow your fanbase with powerful analytics and promotion tools.
+              Distribute your music to 100+ streaming platforms, keep up to 100% of your royalties, and grow your fanbase with powerful analytics and promotion tools.
             </p>
             <div className="hero-actions">
               <Link to="/signup" className="btn-hero">Get Started Free</Link>
@@ -346,7 +353,7 @@ export default function Home() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center' }}>
             {[
               { icon: '🎵', label: 'Music Distribution' },
-              { icon: '💰', label: '100% Royalties' },
+              { icon: '💰', label: 'Up to 100% Royalties' },
               { icon: '🌍', label: 'Worldwide Distribution' },
               { icon: '🎯', label: 'Playlist & Radio Pitching' },
               { icon: '🔒', label: 'Copyright Protection' },
@@ -432,7 +439,7 @@ export default function Home() {
               { icon: '🎵', title: 'Music Distribution', desc: 'Reach 100+ platforms globally with a single upload.' },
               { icon: '🎯', title: 'Playlist Pitching', desc: 'Get featured in editorial and curated playlists.' },
               { icon: '📻', title: 'Radio Pitching', desc: 'Get your music played on FM and online radio.' },
-              { icon: '💰', title: '100% Royalties', desc: 'Every rupee your music earns goes to you.', accent: true },
+              { icon: '💰', title: 'Up to 100% Royalties', desc: 'On Single Artist, Double Artist and Label plans, every rupee your music earns goes to you.', accent: true },
             ].map(({ icon, title, desc, accent }) => (
               <div
                 key={title}
@@ -732,7 +739,8 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── TRENDING ON TUNEFRY ── */}
+      {/* ── TRENDING ON TUNEFRY (hidden until the admin adds links) ── */}
+      {trendingLinks.length > 0 && (
       <section className="pad-section" style={{ background: 'var(--s1)', borderTop: '0.5px solid var(--bd)' }}>
         <div className="sec-inner">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '32px' }}>
@@ -750,37 +758,18 @@ export default function Home() {
               scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent',
             }}
           >
-            {homeContent?.trending_links?.length > 0
-              ? homeContent.trending_links.map((url, i) => (
-                  <div key={i} style={{ minWidth: '280px', flexShrink: 0 }}>
-                    <SpotifyEmbed url={url} height={152} title={`Trending ${i + 1}`} />
-                  </div>
-                ))
-              : [
-                  { grad: 'linear-gradient(135deg,rgba(255,107,0,0.4),rgba(139,92,246,0.4),#111)', badge: 'hot', delay: '' },
-                  { grad: 'linear-gradient(135deg,rgba(45,202,114,0.4),rgba(6,182,212,0.4),#111)', badge: 'hot', delay: ' au-d1' },
-                  { grad: 'linear-gradient(135deg,rgba(59,130,246,0.4),rgba(168,85,247,0.4),#111)', badge: 'hot', delay: ' au-d2' },
-                  { grad: 'linear-gradient(135deg,rgba(236,72,153,0.4),rgba(255,107,0,0.4),#111)', badge: 'rising', delay: ' au-d3' },
-                  { grad: 'linear-gradient(135deg,rgba(234,179,8,0.4),rgba(45,202,114,0.4),#111)', badge: 'rising', delay: ' au-d4' },
-                  { grad: 'linear-gradient(135deg,rgba(139,92,246,0.4),rgba(59,130,246,0.4),#111)', badge: 'hot', delay: ' au-d1' },
-                ].map((c, i) => (
-                  <div key={i} className={`tr-card au${c.delay}`}>
-                    <div className="tr-art">
-                      <div className="tr-art-bg" style={{ background: c.grad, position: 'absolute', inset: 0 }} />
-                      <div className={`tr-badge ${c.badge}`}>{c.badge === 'hot' ? '🔥 Hot' : '↑ Rising'}</div>
-                    </div>
-                    <div className="tr-info">
-                      <div className="tr-track">Track Name</div>
-                      <div className="tr-artist">Artist Name</div>
-                    </div>
-                  </div>
-                ))
-            }
+            {trendingLinks.map((url, i) => (
+              <div key={i} style={{ minWidth: '280px', flexShrink: 0 }}>
+                <SpotifyEmbed url={url} height={152} title={`Trending ${i + 1}`} />
+              </div>
+            ))}
           </div>
         </div>
       </section>
+      )}
 
-      {/* ── SPOTIFY EMBEDS ── */}
+      {/* ── SPOTIFY EMBEDS (hidden until the admin adds links) ── */}
+      {hasSpotifySection && (
       <section className="pad-section" style={{ background: 'var(--bg)', borderTop: '0.5px solid var(--bd)' }}>
         <div className="sec-inner">
           <div className="sec-head au" style={{ textAlign: 'center', marginBottom: '56px' }}>
@@ -791,51 +780,62 @@ export default function Home() {
             </p>
           </div>
           <div className="r2c" style={{ alignItems: 'start' }}>
+            {(latestReleaseLink || popularArtistLinks.length > 0) && (
             <div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-d)', fontSize: '13px', fontWeight: 700,
-                  color: 'var(--t2)', letterSpacing: '1px', textTransform: 'uppercase',
-                  marginBottom: '14px',
-                }}
-              >
-                Latest Release
-              </div>
-              {homeContent?.latest_release_link && (
-                <div
-                  style={{
-                    background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
-                    border: '0.5px solid rgba(255,255,255,0.08)', padding: '16px',
-                  }}
-                >
-                  <SpotifyEmbed url={homeContent.latest_release_link} height={152} title="Latest Release" />
-                </div>
-              )}
-              <div
-                style={{
-                  fontFamily: 'var(--font-d)', fontSize: '13px', fontWeight: 700,
-                  color: 'var(--t2)', letterSpacing: '1px', textTransform: 'uppercase',
-                  margin: '24px 0 14px',
-                }}
-              >
-                Popular Artists
-              </div>
-              {/* Stacked (not side-by-side) and 232px tall so the whole Spotify
-                  artist embed, including its track list, is visible. */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {(homeContent?.popular_artist_links || []).slice(0, 2).map((url, i) => url && (
+              {latestReleaseLink && (
+                <>
                   <div
-                    key={i}
                     style={{
-                      background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
-                      border: '0.5px solid rgba(255,255,255,0.08)', padding: '12px',
+                      fontFamily: 'var(--font-d)', fontSize: '13px', fontWeight: 700,
+                      color: 'var(--t2)', letterSpacing: '1px', textTransform: 'uppercase',
+                      marginBottom: '14px',
                     }}
                   >
-                    <SpotifyEmbed url={url} height={232} title={`Artist ${i + 1}`} />
+                    Latest Release
                   </div>
-                ))}
-              </div>
+                  <div
+                    style={{
+                      background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
+                      border: '0.5px solid rgba(255,255,255,0.08)', padding: '16px',
+                    }}
+                  >
+                    <SpotifyEmbed url={latestReleaseLink} height={152} title="Latest Release" />
+                  </div>
+                </>
+              )}
+              {popularArtistLinks.length > 0 && (
+                <>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-d)', fontSize: '13px', fontWeight: 700,
+                      color: 'var(--t2)', letterSpacing: '1px', textTransform: 'uppercase',
+                      margin: latestReleaseLink ? '24px 0 14px' : '0 0 14px',
+                    }}
+                  >
+                    Popular Artists
+                  </div>
+                  {/* Stacked (not side-by-side). Spotify only has two real embed layouts:
+                      152px (compact) and 352px (full artist card with track list). Any
+                      height in between, such as 232, renders the compact card plus an
+                      empty strip, so use 352. */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {popularArtistLinks.map((url, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
+                          border: '0.5px solid rgba(255,255,255,0.08)', padding: '12px',
+                        }}
+                      >
+                        <SpotifyEmbed url={url} height={352} title={`Artist ${i + 1}`} />
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
+            )}
+            {topHitsLinks.length > 0 && (
             <div>
               <div
                 style={{
@@ -846,23 +846,23 @@ export default function Home() {
               >
                 This Week's Top Hits
               </div>
-              {homeContent?.top_hits_links?.length > 0 && (
-                <div
-                  style={{
-                    background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
-                    border: '0.5px solid rgba(255,255,255,0.08)', padding: '16px',
-                    display: 'flex', flexDirection: 'column', gap: '10px',
-                  }}
-                >
-                  {homeContent.top_hits_links.map((url, i) => (
-                    <SpotifyEmbed key={i} url={url} height={152} title={`Top Hit ${i + 1}`} />
-                  ))}
-                </div>
-              )}
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.03)', borderRadius: '14px',
+                  border: '0.5px solid rgba(255,255,255,0.08)', padding: '16px',
+                  display: 'flex', flexDirection: 'column', gap: '10px',
+                }}
+              >
+                {topHitsLinks.map((url, i) => (
+                  <SpotifyEmbed key={i} url={url} height={152} title={`Top Hit ${i + 1}`} />
+                ))}
+              </div>
             </div>
+            )}
           </div>
         </div>
       </section>
+      )}
 
       {/* ── OUR SERVICES ── */}
       <section className="pad-section" style={{ background: 'var(--s1)', borderTop: '0.5px solid var(--bd)' }}>
@@ -1195,10 +1195,10 @@ export default function Home() {
               <div className="sec-eyebrow">Who We Are</div>
               <h2 className="sec-title">About Tunefry</h2>
               <p style={{ fontSize: '15px', color: 'var(--t2)', lineHeight: 1.85, marginBottom: '16px', fontWeight: 300 }}>
-                Founded in 2020, Tunefry is India's fastest-growing music distribution platform. We empower independent artists and record labels to distribute their music to 100+ streaming platforms worldwide — all while keeping 100% of their royalties.
+                Founded in 2020, Tunefry is India's fastest-growing music distribution platform. We empower independent artists and record labels to distribute their music to 100+ streaming platforms worldwide — all while keeping up to 100% of their royalties.
               </p>
               <p style={{ fontSize: '15px', color: 'var(--t2)', lineHeight: 1.85, marginBottom: '32px', fontWeight: 300 }}>
-                From Delhi, we've helped thousands of artists across India get their music heard on Spotify, Apple Music, JioSaavn, and beyond. We believe every artist deserves a fair deal — zero commission, maximum reach.
+                From Delhi, we've helped thousands of artists across India get their music heard on Spotify, Apple Music, JioSaavn, and beyond. We believe every artist deserves a fair deal — transparent pricing, maximum reach.
               </p>
               <div
                 style={{

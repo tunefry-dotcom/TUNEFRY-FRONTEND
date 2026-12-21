@@ -15,6 +15,7 @@ export const SITEMAP_STATIC_ROUTES = [
   '/reviews',
   '/trending',
   '/refer-earn-public',
+  '/about',
   '/contact',
   '/signup',
   '/terms',

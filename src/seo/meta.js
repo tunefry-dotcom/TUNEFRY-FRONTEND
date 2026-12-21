@@ -116,6 +116,11 @@ export const STATIC_META = {
     description:
       'Protect your music on YouTube with Content ID: track usage and detect unauthorised use of your songs. Eligibility rules apply.',
   },
+  '/about': {
+    title: 'About Tunefry | Music Distribution from Delhi',
+    description:
+      'Tunefry Artist Services Pvt. Ltd. is a Delhi-based music distributor founded in 2020. Learn what we offer independent artists and labels in India.',
+  },
   '/contact': {
     title: 'Contact Tunefry Support | Delhi, India',
     description:
