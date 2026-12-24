@@ -1,10 +1,17 @@
 import { Fragment, useMemo } from 'react'
 import { parseBlogBody, parseInline, inlineImageIndex } from '../../lib/blogBody'
 
+function renderNodes(nodes) {
+  return nodes.map((n, i) => {
+    if (typeof n === 'string') return <Fragment key={i}>{n}</Fragment>
+    if (n.bold) return <strong key={i}>{renderNodes(n.bold)}</strong>
+    if (n.italic) return <em key={i}>{renderNodes(n.italic)}</em>
+    return <u key={i}>{renderNodes(n.underline)}</u>
+  })
+}
+
 function Inline({ text }) {
-  return parseInline(text).map((part, i) =>
-    typeof part === 'string' ? <Fragment key={i}>{part}</Fragment> : <strong key={i}>{part.bold}</strong>
-  )
+  return renderNodes(parseInline(text))
 }
 
 function Block({ block }) {
@@ -13,6 +20,8 @@ function Block({ block }) {
       return <h2 id={block.id}><Inline text={block.text} /></h2>
     case 'h3':
       return <h3 id={block.id}><Inline text={block.text} /></h3>
+    case 'h4':
+      return <h4 id={block.id}><Inline text={block.text} /></h4>
     case 'ul':
       return <ul>{block.items.map((it, i) => <li key={i}><Inline text={it} /></li>)}</ul>
     case 'ol':

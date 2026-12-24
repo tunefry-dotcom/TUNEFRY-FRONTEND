@@ -6,6 +6,7 @@ import {
 } from '../../lib/blog'
 import { BLOG_IMAGE_ACCEPT, WEBP_HINT, validateBlogImage } from '../../lib/blogImage'
 import BodyEditor from '../../components/blog/BodyEditor'
+import { ARTIST_BODY_TOOLS } from '../../lib/blogAdmin.js'
 import '../../styles/ai-blog.css'
 
 const FALLBACK_CATEGORIES = [
@@ -167,7 +168,7 @@ export default function AiBlog() {
                 id="blog-body"
                 value={body}
                 onChange={setBody}
-                tools={['h2']}
+                tools={ARTIST_BODY_TOOLS}
                 maxLength={20000}
                 textareaClassName="blog-form-input"
                 textareaStyle={{ fontFamily: 'var(--font-body)' }}

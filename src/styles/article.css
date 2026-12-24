@@ -156,6 +156,8 @@
 .pub-page .prose ul li, .pub-page .prose ol li { padding-left: 22px; margin-bottom: 10px; }
 .pub-page .prose h2 { margin: 36px 0 14px; scroll-margin-top: 96px; }
 .pub-page .prose h3 { margin: 28px 0 10px; scroll-margin-top: 96px; }
+.prose h4 { font-size: 15.5px; font-weight: 700; color: var(--t1); }
+.pub-page .prose h4 { margin: 22px 0 8px; scroll-margin-top: 96px; }
 .pub-page .prose p { margin-bottom: 20px; }
 
 /* Comparison tables: scroll sideways on phones instead of squashing. */

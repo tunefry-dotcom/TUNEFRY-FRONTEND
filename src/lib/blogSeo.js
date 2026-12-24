@@ -1,7 +1,7 @@
 // Tunefry Daily SEO helpers for the admin panel. buildSlug mirrors the
 // backend's blog/service.py build_slug (the server stays the authority: it
 // re-checks format and uniqueness on save).
-import { parseBlogBody } from './blogBody.js'
+import { parseBlogBody, plainInline } from './blogBody.js'
 
 const STOP_WORDS = new Set('a an the of and or for to in on at by with from is are was be as into its it this that'.split(' '))
 export const SLUG_SUFFIX = '-blog'
@@ -59,7 +59,7 @@ export function suggestKeyword(authorName, title) {
 function firstSentence(body) {
   const first = parseBlogBody(body).find((b) => b.type === 'p')
   if (!first) return ''
-  return first.text.split(/(?<=[.!?])\s/)[0]
+  return plainInline(first.text).split(/(?<=[.!?])\s/)[0]
 }
 
 // Same rules the backend's ai.seo_checks applies after AI Enhance.
@@ -67,7 +67,7 @@ export function seoChecks({ title = '', slug = '', body = '', focusKeyword = '',
   const kw = focusKeyword.trim().toLowerCase()
   const kwWords = kw.split(/[^a-z0-9]+/).filter(Boolean)
   const blocks = parseBlogBody(body)
-  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => b.text.toLowerCase())
+  const h2s = blocks.filter((b) => b.type === 'h2').map((b) => plainInline(b.text).toLowerCase())
   const words = body.split(/\s+/).filter(Boolean).length
   const slugWords = slug.split('-')
   return [

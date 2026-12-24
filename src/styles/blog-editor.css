@@ -21,6 +21,7 @@
 .be-btn--ghost.is-on { border-color: var(--accent, #F26522); color: var(--accent, #F26522); }
 .be-count { font-size: 11.5px; color: var(--text-secondary, #9a9a9a); padding-left: 4px; }
 
+.be-error { font-size: 11.5px; line-height: 1.5; color: #f87171; margin: 0; }
 .be-hint { font-size: 11.5px; line-height: 1.5; color: var(--text-secondary, #9a9a9a); margin: 0; }
 
 .be-table-builder {
@@ -48,6 +49,7 @@
 .be-preview p { margin: 0 0 14px; }
 .be-preview h2 { font-size: 18px; font-weight: 800; color: var(--text-primary, #fff); margin: 22px 0 10px; }
 .be-preview h3 { font-size: 15px; font-weight: 700; color: var(--text-primary, #fff); margin: 18px 0 8px; }
+.be-preview h4 { font-size: 14px; font-weight: 700; color: var(--text-primary, #fff); margin: 14px 0 6px; }
 .be-preview strong { color: var(--text-primary, #fff); }
 .be-preview ul, .be-preview ol { margin: 0 0 14px; padding-left: 20px; }
 .be-preview li { margin-bottom: 6px; }

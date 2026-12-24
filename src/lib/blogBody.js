@@ -1,14 +1,19 @@
 // Tunefry Daily body format: plain text with a small markdown subset.
-//   ## Heading          -> <h2>   (### -> <h3>; a lone # is demoted to <h2>: the title is the only H1)
+//   ## Heading          -> <h2>   (### -> <h3>, #### -> <h4>; a lone # is demoted to <h2>: the title is the only H1)
 //   - item / * item     -> <ul>
 //   1. item             -> <ol>
 //   | A | B |  + |---|  -> <table> with a header row
-//   **bold**            -> <strong>
+//   **bold**            -> <strong>   (also <b>, <strong>)
+//   *italic*            -> <em>       (also <i>, <em>; _underscores_ are NOT italic: snake_case)
+//   <u>underline</u>    -> <u>
+// Those tags are the only HTML understood; any other markup is shown as text.
+// There is no escape character. service.plain_text() in the backend strips the
+// same syntax for excerpts: change both together.
 // Blank lines separate paragraphs, so every post written before this format
 // still renders exactly as it did. Parsed into data (never HTML strings), so
 // rendering needs no dangerouslySetInnerHTML and is safe for server rendering.
 
-const HEADING_RE = /^\s*(#{1,3})\s+(.+?)\s*#*\s*$/
+const HEADING_RE = /^\s*(#{1,4})\s+(.+?)\s*#*\s*$/
 const UL_RE = /^\s*[-*•]\s+(.+)$/
 const OL_RE = /^\s*\d+[.)]\s+(.+)$/
 const TABLE_ROW_RE = /^\s*\|.*\|\s*$/
@@ -16,10 +21,10 @@ const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
 
 export function headingId(text) {
   return String(text || '')
+    .replace(/\*\*/g, '')
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/\*\*/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80)
@@ -29,19 +34,45 @@ function splitRow(line) {
   return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
 }
 
-// "a **b** c" -> ['a ', { bold: 'b' }, ' c']
+// Each rule: a pattern and how its match becomes a node. `lead` marks a
+// captured character that precedes the delimiter and stays ordinary text
+// (used instead of lookbehind, which older iOS Safari cannot even parse).
+const INLINE_RULES = [
+  { re: /\*\*(.+?)\*\*(?!\*)/, node: (m) => ({ bold: parseInline(m[1]) }) },
+  { re: /<(strong|b)>(.+?)<\/\1>/i, node: (m) => ({ bold: parseInline(m[2]) }) },
+  { re: /<(em|i)>(.+?)<\/\1>/i, node: (m) => ({ italic: parseInline(m[2]) }) },
+  { re: /<u>(.+?)<\/u>/i, node: (m) => ({ underline: parseInline(m[1]) }) },
+  {
+    re: /(^|[^\w*])\*((?:\*\*[^*\n]+\*\*|[^*\s])(?:(?:\*\*[^*\n]+\*\*|[^*\n])*?(?:\*\*[^*\n]+\*\*|[^*\s]))?)\*(?![\w*])/,
+    lead: true,
+    node: (m) => ({ italic: parseInline(m[2]) }),
+  },
+]
+
+// "a **b** c" -> ['a ', { bold: ['b'] }, ' c']. Nodes nest.
 export function parseInline(text) {
-  const out = []
-  const re = /\*\*(.+?)\*\*/g
-  let last = 0
-  let m
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) out.push(text.slice(last, m.index))
-    out.push({ bold: m[1] })
-    last = m.index + m[0].length
+  if (!text) return []
+  let best = null
+  for (const rule of INLINE_RULES) {
+    const m = rule.re.exec(text)
+    if (!m) continue
+    const at = m.index + (rule.lead ? m[1].length : 0)
+    if (!best || at < best.at) best = { at, end: m.index + m[0].length, rule, m }
   }
-  if (last < text.length) out.push(text.slice(last))
-  return out
+  if (!best) return [text]
+  return [
+    ...(best.at > 0 ? [text.slice(0, best.at)] : []),
+    best.rule.node(best.m),
+    ...parseInline(text.slice(best.end)),
+  ]
+}
+
+// The words of a piece of body text with all inline syntax removed.
+export function plainInline(text) {
+  const walk = (nodes) => nodes.map((n) => (
+    typeof n === 'string' ? n : walk(n.bold || n.italic || n.underline || n.children || [])
+  )).join('')
+  return walk(parseInline(text))
 }
 
 export function parseBlogBody(text) {
@@ -57,7 +88,7 @@ export function parseBlogBody(text) {
   }
 
   const uniqueId = (t) => {
-    const base = headingId(t) || 'section'
+    const base = headingId(plainInline(t)) || 'section'
     const n = usedIds.get(base) || 0
     usedIds.set(base, n + 1)
     return n ? `${base}-${n + 1}` : base
@@ -71,7 +102,7 @@ export function parseBlogBody(text) {
     const h = line.match(HEADING_RE)
     if (h) {
       flushPara()
-      const level = h[1].length === 3 ? 'h3' : 'h2'
+      const level = `h${Math.max(2, h[1].length)}`
       blocks.push({ type: level, text: h[2], id: uniqueId(h[2]) })
       continue
     }
@@ -123,5 +154,5 @@ export function inlineImageIndex(blocks) {
 }
 
 export function blogHeadings(blocks) {
-  return blocks.filter((b) => b.type === 'h2').map((b) => ({ id: b.id, text: b.text.replace(/\*\*/g, '') }))
+  return blocks.filter((b) => b.type === 'h2').map((b) => ({ id: b.id, text: plainInline(b.text) }))
 }

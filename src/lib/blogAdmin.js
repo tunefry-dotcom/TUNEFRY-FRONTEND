@@ -1,7 +1,8 @@
 // Admin-side helpers for Tunefry Daily posts, shared by the compose form, the
 // artist review cards and the "edit a published post" editor.
 
-export const ADMIN_BODY_TOOLS = ['h2', 'ul', 'ol', 'table']
+export const ADMIN_BODY_TOOLS = ['h2', 'h3', 'h4', 'bold', 'italic', 'underline', 'ul', 'ol', 'table']
+export const ARTIST_BODY_TOOLS = ['h2', 'h3', 'bold', 'italic', 'underline', 'ul', 'ol']
 
 export const BLOG_CATEGORIES = [
   { id: 'artist_journey', label: 'Artist Journey' },

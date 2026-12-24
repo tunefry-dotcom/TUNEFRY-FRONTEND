@@ -1,9 +1,31 @@
 import { describe, it, expect } from 'vitest'
-import { toggleHeading, toggleList, tableMarkdown, insertBlock } from '../src/lib/blogEditing.js'
+import { toggleHeading, toggleList, tableMarkdown, insertBlock, wrapInline, continueList } from '../src/lib/blogEditing.js'
 import { parseBlogBody } from '../src/lib/blogBody.js'
 import { validateBlogImage, blogImageAlt } from '../src/lib/blogImage.js'
 
 describe('blog editor edits', () => {
+  it('switches heading level and toggles it off', () => {
+    expect(toggleHeading('## A', 3, 3, 3).value).toBe('### A')
+    expect(toggleHeading('### A', 4, 4, 3).value).toBe('A')
+  })
+
+  it('wraps and unwraps a selection', () => {
+    const r = wrapInline('a word b', 2, 7, '**')
+    expect(r.value).toBe('a **word** b')
+    expect(wrapInline(r.value, r.start, r.end, '**').value).toBe('a word b')
+    // italic on already-bold text adds italic instead of eating a bold star
+    expect(wrapInline('**word**', 2, 6, '*').value).toBe('***word***')
+    expect(wrapInline('- one\n- two', 0, 11, '**').value).toBe('- **one**\n- **two**')
+  })
+
+  it('continues a list on Enter and leaves it on an empty item', () => {
+    expect(continueList('- a', 3).value).toBe('- a\n- ')
+    expect(continueList('2. a', 4).value).toBe('2. a\n3. ')
+    expect(continueList('- a\n- ', 6).value).toBe('- a\n')
+    expect(continueList('plain', 5)).toBeNull()
+    expect(continueList('- a', 0)).toBeNull()
+  })
+
   it('toggles H2 on the cursor line only', () => {
     const v = 'Intro\nMy heading\nAfter'
     const at = v.indexOf('heading')

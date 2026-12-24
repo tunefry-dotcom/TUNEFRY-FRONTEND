@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseBlogBody, parseInline, inlineImageIndex, headingId } from '../src/lib/blogBody.js'
+import { parseBlogBody, parseInline, inlineImageIndex, headingId, plainInline } from '../src/lib/blogBody.js'
 
 describe('parseBlogBody', () => {
   it('renders old plain posts as the same paragraphs', () => {
@@ -43,8 +43,28 @@ describe('parseBlogBody', () => {
   })
 
   it('parses **bold** inline', () => {
-    expect(parseInline('a **b** c')).toEqual(['a ', { bold: 'b' }, ' c'])
+    expect(parseInline('a **b** c')).toEqual(['a ', { bold: ['b'] }, ' c'])
     expect(parseInline('no bold')).toEqual(['no bold'])
+  })
+
+  it('nests italic, underline and bold', () => {
+    expect(parseInline('**a *b* c**')).toEqual([{ bold: ['a ', { italic: ['b'] }, ' c'] }])
+    expect(parseInline('*a **b** c*')).toEqual([{ italic: ['a ', { bold: ['b'] }, ' c'] }])
+    expect(parseInline('<u>x <em>y</em></u>')).toEqual([{ underline: ['x ', { italic: ['y'] }] }])
+    expect(parseInline('<b>x</b> and *y*.')).toEqual([{ bold: ['x'] }, ' and ', { italic: ['y'] }, '.'])
+  })
+
+  it('leaves underscores, arithmetic, footnote stars and other tags as text', () => {
+    for (const s of ['period_month and _x_', '5*3*2', 'Terms* apply, see below*', '<script>x</script>']) {
+      expect(parseInline(s)).toEqual([s])
+    }
+  })
+
+  it('parses H4 and keeps syntax out of heading ids', () => {
+    const [block] = parseBlogBody('#### The *real* <u>cost</u>')
+    expect(block.type).toBe('h4')
+    expect(block.id).toBe('the-real-cost')
+    expect(plainInline('The *real* **cost**')).toBe('The real cost')
   })
 
   it('places an inline image before the second H2, else mid-article', () => {

@@ -1,11 +1,18 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import BlogBody from './BlogBody'
-import { insertBlock, tableMarkdown, toggleHeading, toggleList } from '../../lib/blogEditing'
+import {
+  continueList, insertBlock, tableMarkdown, toggleHeading, toggleList, wrapInline,
+} from '../../lib/blogEditing'
 import { blogHeadings, parseBlogBody } from '../../lib/blogBody'
 import '../../styles/blog-editor.css'
 
 const TOOL_LABELS = {
   h2: { label: 'H2', title: 'Make the selected line a sub-heading (H2)' },
+  h3: { label: 'H3', title: 'Make the selected line a smaller sub-heading (H3)' },
+  h4: { label: 'H4', title: 'Make the selected line a minor sub-heading (H4)' },
+  bold: { label: <strong>B</strong>, title: 'Bold (Ctrl+B)' },
+  italic: { label: <em>I</em>, title: 'Italic (Ctrl+I)' },
+  underline: { label: <u>U</u>, title: 'Underline (Ctrl+U)' },
   ul: { label: '• Bullets', title: 'Turn the selected lines into a bullet list' },
   ol: { label: '1. List', title: 'Turn the selected lines into a numbered list' },
   table: { label: '⊞ Comparison table', title: 'Insert a comparison table' },
@@ -49,8 +56,11 @@ function TableBuilder({ onInsert, onCancel }) {
   )
 }
 
-// Textarea + formatting toolbar + live preview. `tools` picks the buttons:
-// artists get ['h2']; admins get ['h2', 'ul', 'ol', 'table'].
+const WRAPS = { bold: ['**', '**'], italic: ['*', '*'], underline: ['<u>', '</u>'] }
+const SHORTCUTS = { b: 'bold', i: 'italic', u: 'underline' }
+
+// Textarea + formatting toolbar + live preview. `tools` picks the buttons
+// (ADMIN_BODY_TOOLS / ARTIST_BODY_TOOLS in lib/blogAdmin.js).
 export default function BodyEditor({
   value,
   onChange,
@@ -66,12 +76,17 @@ export default function BodyEditor({
   const ref = useRef(null)
   const [preview, setPreview] = useState(false)
   const [tableOpen, setTableOpen] = useState(false)
+  const [notice, setNotice] = useState('')
 
   const apply = (fn) => {
     const ta = ref.current
     if (!ta) return
     const next = fn(value, ta.selectionStart, ta.selectionEnd)
-    if (maxLength && next.value.length > maxLength) return
+    if (maxLength && next.value.length > maxLength) {
+      setNotice(`That change would pass the ${maxLength.toLocaleString('en-IN')}-character limit, so nothing was added.`)
+      return
+    }
+    setNotice('')
     onChange(next.value)
     requestAnimationFrame(() => {
       ta.focus()
@@ -81,13 +96,27 @@ export default function BodyEditor({
 
   const run = (tool) => {
     if (preview) setPreview(false)
-    if (tool === 'h2') apply(toggleHeading)
+    if (/^h[234]$/.test(tool)) apply((v, s, e) => toggleHeading(v, s, e, Number(tool[1])))
+    else if (WRAPS[tool]) apply((v, s, e) => wrapInline(v, s, e, ...WRAPS[tool]))
     else if (tool === 'ul') apply((v, s, e) => toggleList(v, s, e, false))
     else if (tool === 'ol') apply((v, s, e) => toggleList(v, s, e, true))
     else if (tool === 'table') setTableOpen((o) => !o)
   }
 
-  const h2Count = blogHeadings(parseBlogBody(value)).length
+  const onKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      const tool = !e.shiftKey && !e.altKey && SHORTCUTS[e.key.toLowerCase()]
+      if (tool && tools.includes(tool)) { e.preventDefault(); run(tool) }
+      return
+    }
+    if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.nativeEvent.isComposing) return
+    const { selectionStart, selectionEnd } = e.target
+    if (selectionStart !== selectionEnd || !continueList(value, selectionStart)) return
+    e.preventDefault()
+    apply(continueList)
+  }
+
+  const h2Count = useMemo(() => blogHeadings(parseBlogBody(value)).length, [value])
 
   return (
     <div className="be">
@@ -121,11 +150,13 @@ export default function BodyEditor({
           className={textareaClassName}
           style={{ minHeight, resize: 'vertical', ...textareaStyle }}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => { setNotice(''); onChange(e.target.value) }}
+          onKeyDown={onKeyDown}
           maxLength={maxLength}
           placeholder={placeholder}
         />
       )}
+      {notice && <p className="be-error" role="alert">{notice}</p>}
       {hint && <p className="be-hint">{hint}</p>}
     </div>
   )
