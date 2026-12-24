@@ -7,6 +7,7 @@ import {
 import { BLOG_IMAGE_ACCEPT, WEBP_HINT, validateBlogImage } from '../../lib/blogImage'
 import BodyEditor from '../../components/blog/BodyEditor'
 import { ARTIST_BODY_TOOLS } from '../../lib/blogAdmin.js'
+import { clearDraft, draftKey } from '../../lib/blogDraft.js'
 import '../../styles/ai-blog.css'
 
 const FALLBACK_CATEGORIES = [
@@ -82,6 +83,7 @@ export default function AiBlog() {
         category,
         cover_image_key: key,
       })
+      clearDraft(draftKey.artist(user?.id))
       setSubmitted(true)
     } catch (err) {
       setFormError(err.message || 'Could not submit your article. Please try again.')
@@ -166,6 +168,11 @@ export default function AiBlog() {
               <label className="blog-form-label" htmlFor="blog-body">Article Body *</label>
               <BodyEditor
                 id="blog-body"
+                autosave={user?.id ? {
+                  key: draftKey.artist(user.id),
+                  title,
+                  onRestore: (d) => { setTitle(d.title); setBody(d.body) },
+                } : undefined}
                 value={body}
                 onChange={setBody}
                 tools={ARTIST_BODY_TOOLS}

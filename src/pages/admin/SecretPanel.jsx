@@ -6,6 +6,7 @@ import BlogSeoPanel from './BlogSeoPanel'
 import PricingView from './PricingView'
 import ReferralView from './ReferralView'
 import BodyEditor from '../../components/blog/BodyEditor'
+import { clearDraft, draftKey } from '../../lib/blogDraft.js'
 import BlogImagePicker from './BlogImagePicker'
 import BlogPostEditor from './BlogPostEditor'
 import { ADMIN_BODY_TOOLS, BLOG_CATEGORIES, blogSaveError, seoPayload, wasEdited } from '../../lib/blogAdmin.js'
@@ -1999,6 +2000,7 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
         throw new Error(err.message)
       }
       const updated = await res.json()
+      clearDraft(draftKey.review(post.id))
       setPosts((ps) => ps.map((p) => (p.id === post.id ? updated : p)))
       setNoteById((n) => { const next = { ...n }; delete next[post.id]; return next })
     } catch (e) { alert(e.message) } finally { setBusyId(null) }
@@ -2060,6 +2062,12 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
                 <div style={{ marginBottom: 10 }}>
                   <BodyEditor
                     value={draft.body || ''}
+                    autosave={{
+                      key: draftKey.review(post.id),
+                      title: draft.title || '',
+                      baseUpdatedAt: post.updated_at,
+                      onRestore: (d) => setDraft(post.id, { title: d.title, body: d.body }),
+                    }}
                     onChange={(v) => setDraft(post.id, { body: v })}
                     tools={ADMIN_BODY_TOOLS}
                     maxLength={60000}
@@ -2178,6 +2186,7 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
         if (err.suggestion) setSeo({ slug: err.suggestion })
         throw new Error(err.message)
       }
+      clearDraft(draftKey.compose)
       setTitle(''); setBody(''); setImageKeys([]); setCategory(BLOG_CATEGORIES[0].id)
       setSeoState({ slug: '', focus_keyword: '', meta_description: '', image_alt: '' })
       setMsg('Published!')
@@ -2217,6 +2226,7 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
           <BodyEditor
             value={body}
             onChange={setBody}
+            autosave={{ key: draftKey.compose, title, onRestore: (d) => { setTitle(d.title); setBody(d.body) } }}
             tools={ADMIN_BODY_TOOLS}
             maxLength={60000}
             minHeight={220}

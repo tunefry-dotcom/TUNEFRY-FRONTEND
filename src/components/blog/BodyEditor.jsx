@@ -3,6 +3,7 @@ import BlogBody from './BlogBody'
 import {
   continueList, insertBlock, tableMarkdown, toggleHeading, toggleList, wrapInline,
 } from '../../lib/blogEditing'
+import useAutosave from '../../lib/useAutosave'
 import { blogHeadings, parseBlogBody } from '../../lib/blogBody'
 import '../../styles/blog-editor.css'
 
@@ -72,11 +73,16 @@ export default function BodyEditor({
   textareaClassName = '',
   textareaStyle,
   id,
+  // { key, title, baseUpdatedAt, onRestore({ title, body }) } — see lib/blogDraft.js
+  autosave,
 }) {
   const ref = useRef(null)
   const [preview, setPreview] = useState(false)
   const [tableOpen, setTableOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const draft = useAutosave({
+    key: autosave?.key, title: autosave?.title, body: value, baseUpdatedAt: autosave?.baseUpdatedAt ?? null,
+  })
 
   const apply = (fn) => {
     const ta = ref.current
@@ -132,6 +138,17 @@ export default function BodyEditor({
         </button>
       </div>
 
+      {draft.pending && (
+        <div className="be-restore" role="status">
+          <span>
+            An unsaved draft from {new Date(draft.pending.savedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} is
+            on this device. Auto-save is paused until you choose.
+          </span>
+          <button type="button" className="be-btn be-btn--primary" onClick={() => { autosave.onRestore(draft.pending); draft.dismiss() }}>Restore</button>
+          <button type="button" className="be-btn" onClick={draft.discard}>Discard</button>
+        </div>
+      )}
+
       {tableOpen && (
         <TableBuilder
           onCancel={() => setTableOpen(false)}
@@ -155,6 +172,9 @@ export default function BodyEditor({
           maxLength={maxLength}
           placeholder={placeholder}
         />
+      )}
+      {draft.savedAt && (
+        <p className="be-hint">Saved on this device · {new Date(draft.savedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
       )}
       {notice && <p className="be-error" role="alert">{notice}</p>}
       {hint && <p className="be-hint">{hint}</p>}

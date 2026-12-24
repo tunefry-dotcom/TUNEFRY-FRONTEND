@@ -7,6 +7,7 @@ import {
   ADMIN_BODY_TOOLS, BLOG_CATEGORIES, blogSaveError, buildEditPayload, editIsDirty,
   editSlugChanged, editStateFromPost,
 } from '../../lib/blogAdmin.js'
+import { clearDraft, draftKey } from '../../lib/blogDraft.js'
 
 const inp = {
   background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 7,
@@ -46,12 +47,15 @@ export default function BlogPostEditor({ post, secret, onSessionExpired, onSaved
         if (err.suggestion) setSeo({ slug: err.suggestion })
         throw new Error(err.message)
       }
-      onSaved(await res.json())
+      const updated = await res.json()
+      clearDraft(draftKey.edit(post.id))
+      onSaved(updated)
     } catch (e) { setMsg(e.message) } finally { setSaving(false) }
   }
 
   const cancel = () => {
     if (dirty && !window.confirm('Discard your unsaved changes?')) return
+    if (dirty) clearDraft(draftKey.edit(post.id))
     onCancel()
   }
 
@@ -63,6 +67,12 @@ export default function BlogPostEditor({ post, secret, onSessionExpired, onSaved
       <input placeholder="Title" value={state.title} onChange={(e) => set({ title: e.target.value })} style={inp} />
       <BodyEditor
         value={state.body}
+        autosave={{
+          key: draftKey.edit(post.id),
+          title: state.title,
+          baseUpdatedAt: post.updated_at,
+          onRestore: (d) => set({ title: d.title, body: d.body }),
+        }}
         onChange={(v) => set({ body: v })}
         tools={ADMIN_BODY_TOOLS}
         maxLength={60000}
