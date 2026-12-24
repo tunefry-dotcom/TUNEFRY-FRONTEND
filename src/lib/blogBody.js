@@ -6,12 +6,15 @@
 //   **bold**            -> <strong>   (also <b>, <strong>)
 //   *italic*            -> <em>       (also <i>, <em>; _underscores_ are NOT italic: snake_case)
 //   <u>underline</u>    -> <u>
+//   [text](url)         -> <a>        (add "nofollow" after the url; also <a href="">)
 // Those tags are the only HTML understood; any other markup is shown as text.
 // There is no escape character. service.plain_text() in the backend strips the
 // same syntax for excerpts: change both together.
 // Blank lines separate paragraphs, so every post written before this format
 // still renders exactly as it did. Parsed into data (never HTML strings), so
 // rendering needs no dangerouslySetInnerHTML and is safe for server rendering.
+
+import { isExternalUrl, safeHref } from './blogLinks.js'
 
 const HEADING_RE = /^\s*(#{1,4})\s+(.+?)\s*#*\s*$/
 const UL_RE = /^\s*[-*•]\s+(.+)$/
@@ -37,7 +40,22 @@ function splitRow(line) {
 // Each rule: a pattern and how its match becomes a node. `lead` marks a
 // captured character that precedes the delimiter and stays ordinary text
 // (used instead of lookbehind, which older iOS Safari cannot even parse).
+function linkNode(source, url, nofollow, label) {
+  const href = safeHref(url)
+  if (!href) return source
+  const external = isExternalUrl(href)
+  return { link: { href, external, nofollow: external && nofollow }, children: parseInline(label) }
+}
+
 const INLINE_RULES = [
+  {
+    re: /\[([^[\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(\s+"nofollow")?\)/,
+    node: (m) => linkNode(m[0], m[2], !!m[3], m[1]),
+  },
+  {
+    re: /<a\s+href="([^"\n]*)"([^<>]*)>(.+?)<\/a>/i,
+    node: (m) => linkNode(m[0], m[1], /nofollow/i.test(m[2]), m[3]),
+  },
   { re: /\*\*(.+?)\*\*(?!\*)/, node: (m) => ({ bold: parseInline(m[1]) }) },
   { re: /<(strong|b)>(.+?)<\/\1>/i, node: (m) => ({ bold: parseInline(m[2]) }) },
   { re: /<(em|i)>(.+?)<\/\1>/i, node: (m) => ({ italic: parseInline(m[2]) }) },

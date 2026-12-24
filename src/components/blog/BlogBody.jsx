@@ -6,6 +6,11 @@ function renderNodes(nodes) {
     if (typeof n === 'string') return <Fragment key={i}>{n}</Fragment>
     if (n.bold) return <strong key={i}>{renderNodes(n.bold)}</strong>
     if (n.italic) return <em key={i}>{renderNodes(n.italic)}</em>
+    if (n.link) {
+      const { href, external, nofollow } = n.link
+      const rel = external ? `noopener noreferrer${nofollow ? ' nofollow' : ''}` : undefined
+      return <a key={i} href={href} target={external ? '_blank' : undefined} rel={rel}>{renderNodes(n.children)}</a>
+    }
     return <u key={i}>{renderNodes(n.underline)}</u>
   })
 }

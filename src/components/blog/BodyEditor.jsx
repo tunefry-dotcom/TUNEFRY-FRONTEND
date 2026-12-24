@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import BlogBody from './BlogBody'
+import LinkDialog from './LinkDialog'
 import {
-  continueList, insertBlock, tableMarkdown, toggleHeading, toggleList, wrapInline,
+  continueList, insertBlock, replaceSelection, tableMarkdown, toggleHeading, toggleList, wrapInline,
 } from '../../lib/blogEditing'
 import useAutosave from '../../lib/useAutosave'
 import { blogHeadings, parseBlogBody } from '../../lib/blogBody'
@@ -14,6 +15,7 @@ const TOOL_LABELS = {
   bold: { label: <strong>B</strong>, title: 'Bold (Ctrl+B)' },
   italic: { label: <em>I</em>, title: 'Italic (Ctrl+I)' },
   underline: { label: <u>U</u>, title: 'Underline (Ctrl+U)' },
+  link: { label: '🔗 Link', title: 'Insert a link (Ctrl+K)' },
   ul: { label: '• Bullets', title: 'Turn the selected lines into a bullet list' },
   ol: { label: '1. List', title: 'Turn the selected lines into a numbered list' },
   table: { label: '⊞ Comparison table', title: 'Insert a comparison table' },
@@ -58,7 +60,7 @@ function TableBuilder({ onInsert, onCancel }) {
 }
 
 const WRAPS = { bold: ['**', '**'], italic: ['*', '*'], underline: ['<u>', '</u>'] }
-const SHORTCUTS = { b: 'bold', i: 'italic', u: 'underline' }
+const SHORTCUTS = { b: 'bold', i: 'italic', u: 'underline', k: 'link' }
 
 // Textarea + formatting toolbar + live preview. `tools` picks the buttons
 // (ADMIN_BODY_TOOLS / ARTIST_BODY_TOOLS in lib/blogAdmin.js).
@@ -80,6 +82,8 @@ export default function BodyEditor({
   const [preview, setPreview] = useState(false)
   const [tableOpen, setTableOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  // { start, end, text } — the selection the link will replace
+  const [linkAt, setLinkAt] = useState(null)
   const draft = useAutosave({
     key: autosave?.key, title: autosave?.title, body: value, baseUpdatedAt: autosave?.baseUpdatedAt ?? null,
   })
@@ -102,6 +106,13 @@ export default function BodyEditor({
 
   const run = (tool) => {
     if (preview) setPreview(false)
+    if (tool === 'link') {
+      const ta = ref.current
+      const start = ta?.selectionStart ?? value.length
+      const end = ta?.selectionEnd ?? value.length
+      setLinkAt({ start, end, text: value.slice(start, end).replace(/\s+/g, ' ') })
+      return
+    }
     if (/^h[234]$/.test(tool)) apply((v, s, e) => toggleHeading(v, s, e, Number(tool[1])))
     else if (WRAPS[tool]) apply((v, s, e) => wrapInline(v, s, e, ...WRAPS[tool]))
     else if (tool === 'ul') apply((v, s, e) => toggleList(v, s, e, false))
@@ -147,6 +158,14 @@ export default function BodyEditor({
           <button type="button" className="be-btn be-btn--primary" onClick={() => { autosave.onRestore(draft.pending); draft.dismiss() }}>Restore</button>
           <button type="button" className="be-btn" onClick={draft.discard}>Discard</button>
         </div>
+      )}
+
+      {linkAt && (
+        <LinkDialog
+          initialText={linkAt.text}
+          onCancel={() => setLinkAt(null)}
+          onInsert={(md) => { setLinkAt(null); apply((v) => replaceSelection(v, linkAt.start, linkAt.end, md)) }}
+        />
       )}
 
       {tableOpen && (

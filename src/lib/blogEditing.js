@@ -65,6 +65,10 @@ export function insertBlock(value, start, end, block) {
   return { value: next, start: pre.length, end: pre.length + block.length }
 }
 
+export function replaceSelection(value, start, end, text) {
+  return { value: value.slice(0, start) + text + value.slice(end), start: start + text.length, end: start + text.length }
+}
+
 const LINE_PREFIX_RE = /^(\s*(?:#{1,4}\s+|[-*•]\s+|\d+[.)]\s+)?)(.*?)(\s*)$/
 
 // Wraps the selection in `open`/`close`, or unwraps it if already wrapped.
