@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toggleHeading, toggleList, tableMarkdown, insertBlock, wrapInline, continueList } from '../src/lib/blogEditing.js'
+import { toggleHeading, toggleList, tableMarkdown, insertBlock, wrapInline, continueList, tableAtCursor } from '../src/lib/blogEditing.js'
 import { parseBlogBody } from '../src/lib/blogBody.js'
 import { validateBlogImage, blogImageAlt } from '../src/lib/blogImage.js'
 
@@ -16,6 +16,18 @@ describe('blog editor edits', () => {
     // italic on already-bold text adds italic instead of eating a bold star
     expect(wrapInline('**word**', 2, 6, '*').value).toBe('***word***')
     expect(wrapInline('- one\n- two', 0, 11, '**').value).toBe('- **one**\n- **two**')
+  })
+
+  it('reads the table under the caret and writes it back', () => {
+    const md = tableMarkdown(['Feature', 'Us'], [['Royalty', '100%'], ['Speed', '']])
+    const v = `Intro\n\n${md}\n\nAfter`
+    const t = tableAtCursor(v, v.indexOf('Royalty'))
+    expect(t.head).toEqual(['Feature', 'Us'])
+    expect(t.rows).toEqual([['Royalty', '100%'], ['Speed', '']])
+    expect(v.slice(t.from, t.to)).toBe(md)
+    expect(tableMarkdown(t.head, t.rows)).toBe(md)
+    expect(tableAtCursor(v, 0)).toBeNull()
+    expect(tableAtCursor('| not a table |', 3)).toBeNull()
   })
 
   it('continues a list on Enter and leaves it on an empty item', () => {

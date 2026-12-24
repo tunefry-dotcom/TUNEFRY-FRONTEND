@@ -1,3 +1,5 @@
+import { TABLE_ROW_RE, TABLE_SEP_RE, splitRow } from './blogBody.js'
+
 // Pure text edits behind the blog editor toolbar. Each takes the textarea's
 // value + selection and returns { value, start, end } for the new state.
 
@@ -47,12 +49,37 @@ export function toggleList(value, start, end, ordered = false) {
   })
 }
 
+// `rows` is a row count (blank table) or an array of cell arrays.
 export function tableMarkdown(headers, rows) {
-  const cols = headers.length
-  const head = `| ${headers.map((h, i) => h.trim() || `Column ${i + 1}`).join(' | ')} |`
-  const sep = `|${' --- |'.repeat(cols)}`
-  const body = Array.from({ length: rows }, () => `|${'   |'.repeat(cols)}`)
+  const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim()
+  const head = `| ${headers.map((h, i) => cell(h) || `Column ${i + 1}`).join(' | ')} |`
+  const sep = `|${' --- |'.repeat(headers.length)}`
+  const body = Array.isArray(rows)
+    ? rows.map((row) => `| ${headers.map((_, i) => cell(row[i])).join(' | ')} |`.replace(/\|  (?=\|)/g, '|   '))
+    : Array.from({ length: rows }, () => `|${'   |'.repeat(headers.length)}`)
   return [head, sep, ...body].join('\n')
+}
+
+// The table the caret is inside, with the character range it occupies.
+export function tableAtCursor(value, caret) {
+  const lines = value.split('\n')
+  const current = value.slice(0, caret).split('\n').length - 1
+  if (!TABLE_ROW_RE.test(lines[current])) return null
+  let top = current
+  while (top > 0 && TABLE_ROW_RE.test(lines[top - 1])) top -= 1
+  let head = top
+  while (head + 1 < lines.length && TABLE_ROW_RE.test(lines[head]) && !TABLE_SEP_RE.test(lines[head + 1])) head += 1
+  if (current < head || !TABLE_SEP_RE.test(lines[head + 1] || '')) return null
+  let end = head + 2
+  while (end < lines.length && TABLE_ROW_RE.test(lines[end])) end += 1
+  const from = lines.slice(0, head).reduce((n, l) => n + l.length + 1, 0)
+  const headCells = splitRow(lines[head])
+  return {
+    from,
+    to: from + lines.slice(head, end).join('\n').length,
+    head: headCells,
+    rows: lines.slice(head + 2, end).map((l) => { const cells = splitRow(l); return headCells.map((_, i) => cells[i] ?? '') }),
+  }
 }
 
 // Inserts a block on its own paragraph (blank line before and after).

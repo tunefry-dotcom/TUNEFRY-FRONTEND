@@ -7,6 +7,7 @@ import PricingView from './PricingView'
 import ReferralView from './ReferralView'
 import BodyEditor from '../../components/blog/BodyEditor'
 import { clearDraft, draftKey } from '../../lib/blogDraft.js'
+import { blogImageAlt } from '../../lib/blogImage.js'
 import BlogImagePicker from './BlogImagePicker'
 import BlogPostEditor from './BlogPostEditor'
 import { ADMIN_BODY_TOOLS, BLOG_CATEGORIES, blogSaveError, seoPayload, wasEdited } from '../../lib/blogAdmin.js'
@@ -2062,6 +2063,8 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
                 <div style={{ marginBottom: 10 }}>
                   <BodyEditor
                     value={draft.body || ''}
+                    images={post.cover_image_keys || []}
+                    defaultImageAlt={blogImageAlt(post.author_name, draft.title || '')}
                     autosave={{
                       key: draftKey.review(post.id),
                       title: draft.title || '',
@@ -2226,6 +2229,8 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
           <BodyEditor
             value={body}
             onChange={setBody}
+            images={imageKeys}
+            defaultImageAlt={blogImageAlt('Tunefry', title)}
             autosave={{ key: draftKey.compose, title, onRestore: (d) => { setTitle(d.title); setBody(d.body) } }}
             tools={ADMIN_BODY_TOOLS}
             maxLength={60000}

@@ -1,5 +1,6 @@
 import { Fragment, useMemo } from 'react'
 import { parseBlogBody, parseInline, inlineImageIndex } from '../../lib/blogBody'
+import { API_BASE } from '../../lib/config.js'
 
 function renderNodes(nodes) {
   return nodes.map((n, i) => {
@@ -55,16 +56,24 @@ function Block({ block }) {
   }
 }
 
-// `inlineImage` (optional node) is placed before the second H2, or mid-article.
-export default function BlogBody({ text, inlineImage = null }) {
+// `imageKeys` are the images the body may place with ![alt](key).
+// `inlineImage` (optional node) is the automatic placement, before the second H2
+// or mid-article, used only when the body places no image itself.
+export default function BlogBody({ text, imageKeys = [], inlineImage: automatic = null }) {
   const blocks = useMemo(() => parseBlogBody(text), [text])
+  const placed = blocks.some((b) => b.type === 'img' && imageKeys.includes(b.key))
+  const inlineImage = placed ? null : automatic
   const imageAt = inlineImage ? inlineImageIndex(blocks) : -1
   return (
     <>
       {blocks.map((b, i) => (
         <Fragment key={i}>
           {i === imageAt && inlineImage}
-          <Block block={b} />
+          {b.type !== 'img' ? <Block block={b} /> : imageKeys.includes(b.key) && (
+            <figure className="art-inline-figure">
+              <img src={`${API_BASE}/blog/assets/${b.key}`} alt={b.alt} loading="lazy" decoding="async" width="1200" height="675" />
+            </figure>
+          )}
         </Fragment>
       ))}
       {inlineImage && imageAt >= blocks.length && inlineImage}

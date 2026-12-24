@@ -67,6 +67,11 @@ describe('parseBlogBody', () => {
     expect(plainInline('The *real* **cost**')).toBe('The real cost')
   })
 
+  it('parses an image line as its own block', () => {
+    expect(parseBlogBody('a\n![A studio](blog/tunefry-x-blog-1a2b3c.webp)\nb').map((b) => b.type)).toEqual(['p', 'img', 'p'])
+    expect(parseBlogBody('![x](https://evil.com/x.png)')[0].type).toBe('p')
+  })
+
   it('places an inline image before the second H2, else mid-article', () => {
     expect(inlineImageIndex(parseBlogBody('p\n\n## A\n\np\n\n## B\n\np'))).toBe(3)
     expect(inlineImageIndex(parseBlogBody('a\n\nb\n\nc\n\nd'))).toBe(2)

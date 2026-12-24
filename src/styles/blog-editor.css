@@ -44,15 +44,22 @@
   background: rgba(255, 255, 255, 0.03);
   border: 0.5px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
 }
-.be-tb-row { display: flex; gap: 14px; }
-.be-tb-row label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary, #9a9a9a); }
-.be-tb-row select, .be-tb-heads input {
-  font: inherit; font-size: 12.5px; color: var(--text-primary, #f5f5f5);
+.be-thumbs { display: flex; gap: 8px; }
+.be-thumb { padding: 0; width: 96px; height: 64px; border-radius: 8px; overflow: hidden; cursor: pointer; background: none; border: 2px solid transparent; }
+.be-thumb.is-on { border-color: var(--accent, #F26522); }
+.be-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.be-grid-wrap { overflow-x: auto; }
+.be-grid { border-collapse: collapse; }
+.be-grid th, .be-grid td { padding: 2px; vertical-align: middle; }
+.be-grid th { white-space: nowrap; }
+.be-grid input {
+  font: inherit; font-size: 12.5px; width: 130px; color: var(--text-primary, #f5f5f5);
   background: rgba(0, 0, 0, 0.25); border: 0.5px solid var(--border-subtle, rgba(255, 255, 255, 0.18));
   border-radius: 6px; padding: 6px 8px;
 }
-.be-tb-heads { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
-.be-tb-actions { display: flex; gap: 8px; }
+.be-grid th input { font-weight: 700; }
+.be-x { background: none; border: 0; color: #f87171; cursor: pointer; font-size: 14px; padding: 2px 6px; }
+.be-tb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Preview mirrors the article page's .prose rules. */
 .be-preview {
@@ -65,6 +72,8 @@
 .be-preview h3 { font-size: 15px; font-weight: 700; color: var(--text-primary, #fff); margin: 18px 0 8px; }
 .be-preview h4 { font-size: 14px; font-weight: 700; color: var(--text-primary, #fff); margin: 14px 0 6px; }
 .be-preview a { color: var(--accent, #F26522); text-decoration: underline; text-underline-offset: 3px; }
+.be-preview img { max-width: 100%; height: auto; border-radius: 8px; }
+.be-preview figure { margin: 0 0 14px; }
 .be-preview strong { color: var(--text-primary, #fff); }
 .be-preview ul, .be-preview ol { margin: 0 0 14px; padding-left: 20px; }
 .be-preview li { margin-bottom: 6px; }

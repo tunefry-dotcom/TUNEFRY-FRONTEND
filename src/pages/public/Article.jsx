@@ -266,7 +266,7 @@ export default function Article() {
         {/* MAIN CONTENT */}
         <div className="art-main au">
           <div className="prose">
-            <BlogBody text={post.body || ''} inlineImage={inlineImage} />
+            <BlogBody text={post.body || ''} imageKeys={post.cover_image_keys?.slice(1)} inlineImage={inlineImage} />
           </div>
           <AdSlot key={post.slug || slug} slot={AD_SLOTS.article} />
         </div>

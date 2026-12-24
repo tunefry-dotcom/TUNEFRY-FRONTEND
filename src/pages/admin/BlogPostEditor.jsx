@@ -8,6 +8,7 @@ import {
   editSlugChanged, editStateFromPost,
 } from '../../lib/blogAdmin.js'
 import { clearDraft, draftKey } from '../../lib/blogDraft.js'
+import { blogImageAlt } from '../../lib/blogImage.js'
 
 const inp = {
   background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 7,
@@ -67,6 +68,8 @@ export default function BlogPostEditor({ post, secret, onSessionExpired, onSaved
       <input placeholder="Title" value={state.title} onChange={(e) => set({ title: e.target.value })} style={inp} />
       <BodyEditor
         value={state.body}
+        images={state.imageKeys}
+        defaultImageAlt={blogImageAlt(authorName, state.title)}
         autosave={{
           key: draftKey.edit(post.id),
           title: state.title,

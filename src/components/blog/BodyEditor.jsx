@@ -1,11 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import BlogBody from './BlogBody'
 import LinkDialog from './LinkDialog'
+import ImageDialog from './ImageDialog'
+import TableDialog from './TableDialog'
+import { hasFormatting, nodeToMarkdown } from '../../lib/htmlPaste'
 import {
-  continueList, insertBlock, replaceSelection, tableMarkdown, toggleHeading, toggleList, wrapInline,
+  continueList, insertBlock, replaceSelection, tableAtCursor, toggleHeading, toggleList, wrapInline,
 } from '../../lib/blogEditing'
 import useAutosave from '../../lib/useAutosave'
-import { blogHeadings, parseBlogBody } from '../../lib/blogBody'
+import { IMAGE_RE, blogHeadings, parseBlogBody } from '../../lib/blogBody'
 import '../../styles/blog-editor.css'
 
 const TOOL_LABELS = {
@@ -18,45 +21,8 @@ const TOOL_LABELS = {
   link: { label: '🔗 Link', title: 'Insert a link (Ctrl+K)' },
   ul: { label: '• Bullets', title: 'Turn the selected lines into a bullet list' },
   ol: { label: '1. List', title: 'Turn the selected lines into a numbered list' },
-  table: { label: '⊞ Comparison table', title: 'Insert a comparison table' },
-}
-
-function TableBuilder({ onInsert, onCancel }) {
-  const [cols, setCols] = useState(3)
-  const [rows, setRows] = useState(3)
-  const [headers, setHeaders] = useState(['Feature', 'Option A', 'Option B', 'Option C'])
-  return (
-    <div className="be-table-builder" role="dialog" aria-label="Insert comparison table">
-      <div className="be-tb-row">
-        <label>Columns
-          <select value={cols} onChange={(e) => setCols(Number(e.target.value))}>
-            {[2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>
-        <label>Rows
-          <select value={rows} onChange={(e) => setRows(Number(e.target.value))}>
-            {[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="be-tb-heads">
-        {Array.from({ length: cols }, (_, i) => (
-          <input
-            key={i}
-            value={headers[i] || ''}
-            placeholder={`Column ${i + 1}`}
-            aria-label={`Column ${i + 1} heading`}
-            onChange={(e) => setHeaders((h) => h.map((v, j) => (j === i ? e.target.value : v)))}
-          />
-        ))}
-      </div>
-      <p className="be-hint">The first column is the row label (e.g. Royalty, Payout speed). Fill the cells in the text after inserting.</p>
-      <div className="be-tb-actions">
-        <button type="button" className="be-btn be-btn--primary" onClick={() => onInsert(tableMarkdown(headers.slice(0, cols), rows))}>Insert table</button>
-        <button type="button" className="be-btn" onClick={onCancel}>Cancel</button>
-      </div>
-    </div>
-  )
+  table: { label: '⊞ Comparison table', title: 'Insert a table, or edit the one the cursor is in' },
+  image: { label: '🖼 Image', title: 'Place an image inside the article' },
 }
 
 const WRAPS = { bold: ['**', '**'], italic: ['*', '*'], underline: ['<u>', '</u>'] }
@@ -77,10 +43,15 @@ export default function BodyEditor({
   id,
   // { key, title, baseUpdatedAt, onRestore({ title, body }) } — see lib/blogDraft.js
   autosave,
+  images = [], // the post's image keys; the first is the cover
+  defaultImageAlt = '',
 }) {
   const ref = useRef(null)
   const [preview, setPreview] = useState(false)
-  const [tableOpen, setTableOpen] = useState(false)
+  // null = closed; { table: null } = new table; { table, source } = editing one
+  const [tableEdit, setTableEdit] = useState(null)
+  const [imageAt, setImageAt] = useState(null)
+  const extraImages = images.slice(1)
   const [notice, setNotice] = useState('')
   // { start, end, text } — the selection the link will replace
   const [linkAt, setLinkAt] = useState(null)
@@ -117,7 +88,51 @@ export default function BodyEditor({
     else if (WRAPS[tool]) apply((v, s, e) => wrapInline(v, s, e, ...WRAPS[tool]))
     else if (tool === 'ul') apply((v, s, e) => toggleList(v, s, e, false))
     else if (tool === 'ol') apply((v, s, e) => toggleList(v, s, e, true))
-    else if (tool === 'table') setTableOpen((o) => !o)
+    else if (tool === 'table') {
+      if (tableEdit) { setTableEdit(null); return }
+      const table = tableAtCursor(value, ref.current?.selectionStart ?? value.length)
+      setTableEdit({ table, source: table && value.slice(table.from, table.to) })
+    } else if (tool === 'image') {
+      setImageAt(ref.current?.selectionStart ?? value.length)
+    }
+  }
+
+  const saveTable = (md) => {
+    const { table, source } = tableEdit
+    setTableEdit(null)
+    if (!table) { apply((v, s, e) => insertBlock(v, s, e, md)); return }
+    // The text may have moved while the grid was open: find the table again.
+    const from = value.startsWith(source, table.from) ? table.from : value.indexOf(source)
+    if (from < 0) { setNotice('That table was changed in the text, so it was not updated.'); return }
+    apply((v) => replaceSelection(v, from, from + source.length, md))
+  }
+
+  const placeImage = (key, alt) => {
+    const at = imageAt
+    setImageAt(null)
+    if (value.split('\n').some((line) => line.match(IMAGE_RE)?.[2] === key)) {
+      setNotice('That image is already in the article. Delete its line first to move it.')
+      return
+    }
+    const line = `![${alt.replace(/[[\]\n]/g, '').trim()}](${key})`
+    apply((v) => insertBlock(v, Math.min(at, v.length), Math.min(at, v.length), line))
+  }
+
+  // Rich text becomes markdown. execCommand keeps Ctrl+Z working.
+  const onPaste = (e) => {
+    const html = e.clipboardData?.getData('text/html')
+    if (!hasFormatting(html)) return
+    const md = nodeToMarkdown(new DOMParser().parseFromString(html, 'text/html').body, {
+      links: tools.includes('link'), tables: tools.includes('table'), maxHeading: tools.includes('h4') ? 4 : 3,
+    })
+    if (!md) return
+    e.preventDefault()
+    const { selectionStart: s, selectionEnd: end } = e.target
+    const block = md.includes('\n')
+    const next = block ? insertBlock(value, s, end, md) : replaceSelection(value, s, end, md)
+    if (maxLength && next.value.length > maxLength) { apply(() => next); return }
+    const pad = block ? `${s > 0 ? '\n\n' : ''}${md}\n\n` : md
+    if (!document.execCommand('insertText', false, pad)) apply(() => next)
   }
 
   const onKeyDown = (e) => {
@@ -132,6 +147,11 @@ export default function BodyEditor({
     e.preventDefault()
     apply(continueList)
   }
+
+  const missingImage = preview && value.split('\n').some((line) => {
+    const key = line.match(IMAGE_RE)?.[2]
+    return key && !extraImages.includes(key)
+  })
 
   const h2Count = useMemo(() => blogHeadings(parseBlogBody(value)).length, [value])
 
@@ -168,16 +188,17 @@ export default function BodyEditor({
         />
       )}
 
-      {tableOpen && (
-        <TableBuilder
-          onCancel={() => setTableOpen(false)}
-          onInsert={(md) => { setTableOpen(false); apply((v, s, e) => insertBlock(v, s, e, md)) }}
-        />
+      {tableEdit && <TableDialog table={tableEdit.table} onCancel={() => setTableEdit(null)} onSave={saveTable} />}
+
+      {imageAt !== null && (
+        <ImageDialog keys={extraImages} defaultAlt={defaultImageAlt} onCancel={() => setImageAt(null)} onInsert={placeImage} />
       )}
+
+      {missingImage && <p className="be-error" role="alert">The text places an image that is no longer attached to this post. It will not be shown.</p>}
 
       {preview ? (
         <div className="be-preview" style={{ minHeight }}>
-          {value.trim() ? <BlogBody text={value} /> : <p className="be-hint">Nothing to preview yet.</p>}
+          {value.trim() ? <BlogBody text={value} imageKeys={extraImages} /> : <p className="be-hint">Nothing to preview yet.</p>}
         </div>
       ) : (
         <textarea
@@ -188,6 +209,7 @@ export default function BodyEditor({
           value={value}
           onChange={(e) => { setNotice(''); onChange(e.target.value) }}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           maxLength={maxLength}
           placeholder={placeholder}
         />

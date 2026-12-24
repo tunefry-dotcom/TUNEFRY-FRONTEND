@@ -7,6 +7,7 @@
 //   *italic*            -> <em>       (also <i>, <em>; _underscores_ are NOT italic: snake_case)
 //   <u>underline</u>    -> <u>
 //   [text](url)         -> <a>        (add "nofollow" after the url; also <a href="">)
+//   ![alt](blog/key)    -> <figure>   (own line; only the post's extra images render)
 // Those tags are the only HTML understood; any other markup is shown as text.
 // There is no escape character. service.plain_text() in the backend strips the
 // same syntax for excerpts: change both together.
@@ -19,8 +20,9 @@ import { isExternalUrl, safeHref } from './blogLinks.js'
 const HEADING_RE = /^\s*(#{1,4})\s+(.+?)\s*#*\s*$/
 const UL_RE = /^\s*[-*•]\s+(.+)$/
 const OL_RE = /^\s*\d+[.)]\s+(.+)$/
-const TABLE_ROW_RE = /^\s*\|.*\|\s*$/
-const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
+export const IMAGE_RE = /^\s*!\[([^\]]*)\]\((blog\/[\w./-]+)\)\s*$/
+export const TABLE_ROW_RE = /^\s*\|.*\|\s*$/
+export const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
 
 export function headingId(text) {
   return String(text || '')
@@ -33,7 +35,7 @@ export function headingId(text) {
     .slice(0, 80)
 }
 
-function splitRow(line) {
+export function splitRow(line) {
   return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
 }
 
@@ -116,6 +118,13 @@ export function parseBlogBody(text) {
     const line = lines[i]
 
     if (!line.trim()) { flushPara(); continue }
+
+    const img = line.match(IMAGE_RE)
+    if (img) {
+      flushPara()
+      blocks.push({ type: 'img', alt: img[1].trim(), key: img[2] })
+      continue
+    }
 
     const h = line.match(HEADING_RE)
     if (h) {
