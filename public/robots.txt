@@ -16,5 +16,14 @@ Disallow: /instalink$
 Disallow: /pitch-song$
 Disallow: /submission-rules$
 Disallow: /checkout$
+Disallow: /connect$
+Disallow: /plan$
+Disallow: /stats/
+# Keep the $ on these two: /refer-earn-public and /daily-public are public pages
+Disallow: /refer$
+Disallow: /daily$
+Disallow: /daily/
+Disallow: /help$
+Disallow: /help/
 
 Sitemap: https://www.tunefry.com/sitemap.xml
