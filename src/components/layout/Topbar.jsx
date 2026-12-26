@@ -4,6 +4,7 @@ import NotificationsDropdown from '../ui/NotificationsDropdown'
 import CreateReleaseDropdown from '../ui/CreateReleaseDropdown'
 import { useAuth } from '../../context/AuthContext'
 import { API_BASE } from '../../lib/config'
+import { avatarInitial } from '../../lib/profile'
 
 export default function Topbar({ onMenuToggle }) {
   const { user } = useAuth()
@@ -107,7 +108,7 @@ export default function Topbar({ onMenuToggle }) {
         </div>
 
         <Link to="/profile" className="user-avatar" title="Profile">
-          V
+          {avatarInitial({ artistName: user?.artist_name, fullName: user?.full_name, email: user?.email })}
         </Link>
       </div>
     </header>

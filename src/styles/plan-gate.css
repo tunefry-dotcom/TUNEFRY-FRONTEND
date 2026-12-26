@@ -122,3 +122,19 @@
   border-color: var(--border-hover);
   color: var(--text-primary);
 }
+
+/* ── Free release cap ── */
+.release-counter {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; font-size: 14px;
+  background: rgba(255,255,255,0.04); border: 0.5px solid rgba(255,255,255,0.12);
+}
+.release-counter a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.release-counter.low { background: rgba(242,101,34,0.12); border-color: rgba(242,101,34,0.4); }
+.release-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.release-choice {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 10px; border-radius: 12px; cursor: pointer;
+  background: rgba(255,255,255,0.04); border: 0.5px solid rgba(242,101,34,0.35); color: inherit; font: inherit; font-size: 13px;
+}
+.release-choice:hover { background: rgba(242,101,34,0.12); }
+.release-price { font-size: 22px; font-weight: 800; color: var(--accent); }

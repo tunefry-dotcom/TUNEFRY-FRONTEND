@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext'
 import { InitialDataProvider } from './ssr/InitialData'
 import ProtectedRoute from './components/ProtectedRoute'
 import PlanGate from './components/PlanGate'
+import ReleaseGate from './components/ReleaseGate'
 import { FEATURES } from './lib/billing'
 import ScrollToTop from './components/ScrollToTop'
 
@@ -145,10 +146,10 @@ export default function App({ initialData = null }) {
           <Route path="/daily/ai-blog" element={<AiBlog />} />
           <Route path="/upload/song" element={<SongUpload />} />
           <Route path="/upload/album" element={<AlbumUpload />} />
-          <Route path="/upload/new-song" element={<PlanGate feature={FEATURES.RELEASE_SINGLE} title="Releasing a single"><NewSong /></PlanGate>} />
-          <Route path="/upload/new-album" element={<PlanGate feature={FEATURES.RELEASE_ALBUM} title="Album releases"><NewAlbum /></PlanGate>} />
-          <Route path="/upload/transfer-song" element={<PlanGate feature={FEATURES.TRANSFER_SINGLE} title="Song transfer & migration"><TransferSong /></PlanGate>} />
-          <Route path="/upload/transfer-album" element={<PlanGate feature={FEATURES.TRANSFER_ALBUM} title="Album transfer & migration"><TransferAlbum /></PlanGate>} />
+          <Route path="/upload/new-song" element={<PlanGate feature={FEATURES.RELEASE_SINGLE} title="Releasing a single"><ReleaseGate key="NewSong"><NewSong /></ReleaseGate></PlanGate>} />
+          <Route path="/upload/new-album" element={<PlanGate feature={FEATURES.RELEASE_ALBUM} title="Album releases"><ReleaseGate key="NewAlbum"><NewAlbum /></ReleaseGate></PlanGate>} />
+          <Route path="/upload/transfer-song" element={<PlanGate feature={FEATURES.TRANSFER_SINGLE} title="Song transfer & migration"><ReleaseGate key="TransferSong"><TransferSong /></ReleaseGate></PlanGate>} />
+          <Route path="/upload/transfer-album" element={<PlanGate feature={FEATURES.TRANSFER_ALBUM} title="Album transfer & migration"><ReleaseGate key="TransferAlbum"><TransferAlbum /></ReleaseGate></PlanGate>} />
           <Route path="/submission-rules" element={<SubmissionRules />} />
           <Route path="/pitch-song" element={<PlanGate feature={FEATURES.PLAYLIST_PITCHING} title="Playlist & radio pitching"><PitchSong /></PlanGate>} />
         </Route>

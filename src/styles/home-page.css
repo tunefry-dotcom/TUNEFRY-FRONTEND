@@ -184,13 +184,15 @@
 .pdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .plogo { width: 18px; height: 18px; flex-shrink: 0; }
 
-/* ── TOPIC CHIPS: one row, scrolls sideways on small screens ── */
-.topic-row { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: thin; }
+/* ── TOPIC CHIPS: always a full grid, never a scrollbar ── */
+.topic-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .topic-chip {
-  flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 14px 14px; background: var(--s1); border: 0.5px solid var(--bd); border-radius: 14px;
-  font-size: 13px; font-weight: 500; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  padding: 14px 10px; background: var(--s1); border: 0.5px solid var(--bd); border-radius: 14px;
+  font-size: 12.5px; font-weight: 500; line-height: 1.35;
 }
+@media (max-width: 900px) { .topic-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .topic-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .topic-icon { font-size: 18px; }
 
 /* ── HOW IT WORKS ── */
@@ -480,6 +482,7 @@ a.stat-block { text-decoration: none; color: inherit; }
 @media(max-width:1024px) {
   .hero-inner { flex-direction: column; text-align: center; align-items: stretch; }
   .hero-left  { max-width: 100%; width: 100%; }
+  .hero-sub   { margin-left: auto; margin-right: auto; }
   .hero-right { flex: none; width: 100%; max-width: 500px; margin-left: auto; margin-right: auto; }
   .hero-actions { justify-content: center; }
   .hero-stats   { justify-content: center; }

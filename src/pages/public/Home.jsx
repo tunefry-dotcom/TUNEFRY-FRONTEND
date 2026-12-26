@@ -37,14 +37,14 @@ function useScrollReveal() {
   }, [])
 }
 
-// `logo` keys into PLATFORM_LOGOS; brands Simple Icons doesn't have keep a coloured dot.
+// `logo` keys into PLATFORM_LOGOS; `img` is a file for brands Simple Icons doesn't have.
 const PLATFORMS = [
   { name: 'Spotify', color: '#1DB954', logo: 'spotify' },
   { name: 'Apple Music', color: '#FC3C44', logo: 'applemusic' },
   { name: 'YouTube Music', color: '#FF0000', logo: 'youtubemusic' },
-  { name: 'JioSaavn', color: '#00AEB3' },
-  { name: 'Gaana', color: '#E72929' },
-  { name: 'Hungama', color: '#FF6600' },
+  { name: 'JioSaavn', color: '#00AEB3', img: '/logos/jiosaavn.svg' },
+  { name: 'Gaana', color: '#E72929', img: '/logos/gaana.png' },
+  { name: 'Hungama', color: '#FF6600', img: '/logos/hungama.png' },
   { name: 'Deezer', color: '#A238FF', logo: 'deezer' },
   { name: 'Amazon Music', color: '#FF9900', logo: 'amazonmusic' },
   { name: 'Instagram Music', color: '#E1306C', logo: 'instagram' },
@@ -344,7 +344,9 @@ export default function Home() {
           <div className="marquee-track">
             {[...PLATFORMS, ...PLATFORMS].map((p, i) => (
               <div key={i} className="platform-pill">
-                {p.logo ? (
+                {p.img ? (
+                  <img className="plogo" src={p.img} alt="" width="18" height="18" />
+                ) : p.logo ? (
                   <svg className="plogo" viewBox="0 0 24 24" aria-hidden="true" style={{ color: p.color }} dangerouslySetInnerHTML={{ __html: PLATFORM_LOGOS[p.logo] }} />
                 ) : (
                   <span className="pdot" style={{ background: p.color }} />

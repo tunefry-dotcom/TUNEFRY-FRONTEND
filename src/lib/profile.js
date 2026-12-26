@@ -12,6 +12,12 @@ export const FIELD_LABELS = {
   date_of_birth: 'Date of Birth',
 }
 
+// Letter shown in the avatar circle: artist name first, then full name, then email.
+export function avatarInitial({ artistName, fullName, email } = {}) {
+  const name = [artistName, fullName, email].map((v) => (v || '').trim()).find(Boolean)
+  return name ? Array.from(name)[0].toUpperCase() : '?'
+}
+
 export async function getProfile() {
   const res = await fetch(`${BASE}/profile/me`, { credentials: 'include' })
   if (!res.ok) throw new Error('Could not load profile')

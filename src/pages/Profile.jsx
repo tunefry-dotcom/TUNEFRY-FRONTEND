@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getProfile, updateProfile } from '../lib/profile'
+import { getProfile, updateProfile, avatarInitial } from '../lib/profile'
 import { canAccess, FEATURES } from '../lib/billing'
 import '../styles/profile.css'
 
@@ -149,7 +149,7 @@ export default function Profile() {
           {/* Photo */}
           <div className="profile-photo-wrap">
             <div className="profile-photo-circle">
-              <span>V</span>
+              <span>{avatarInitial({ artistName: form.artistName, fullName: form.fullName, email: form.email || user?.email })}</span>
             </div>
           </div>
 

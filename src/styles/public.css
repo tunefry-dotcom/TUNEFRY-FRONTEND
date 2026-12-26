@@ -119,7 +119,7 @@
 }
 .pub-nav .nav-ctr a {
   padding: 7px 14px; border-radius: 8px;
-  font-size: 13.5px; color: var(--t2); font-weight: 500;
+  font-size: 13.5px; color: var(--t2); font-weight: 500; white-space: nowrap;
   transition: color .2s, background .2s;
 }
 .pub-nav .nav-ctr a:hover { color: var(--t1); background: rgba(255,255,255,0.04); }
@@ -1107,11 +1107,15 @@
   .svc-hiw-steps { grid-template-columns: repeat(2,1fr); gap: 28px; }
 }
 
-@media (max-width: 800px) {
+/* The full bar needs about 1000px; below that (phones in "desktop site" mode are
+   about 980px) show the menu button instead of letting links wrap. */
+@media (max-width: 1080px) {
   .pub-nav { padding: 0 20px; }
   .pub-nav .nav-ctr, .pub-nav .nav-rt { display: none; }
   .pub-nav .nav-ham { display: flex; }
+}
 
+@media (max-width: 800px) {
   .pub-hero { padding: 120px 20px 60px; }
   .pub-hero h1 { font-size: clamp(2rem, 8vw, 2.8rem); }
 

@@ -91,7 +91,9 @@ export async function readSubmissionResponse(res) {
   else if (Array.isArray(body.detail)) detail = body.detail.map((d) => d?.msg).filter(Boolean).join('; ')
   else if (body.detail && typeof body.detail === 'object') {
     // Structured errors from the paywall guards (see backend billing/dependencies.py).
-    if (body.detail.error === 'plan_upgrade_required') {
+    if (body.detail.error === 'release_quota_exceeded') {
+      detail = `You've used all ${body.detail.max_releases ?? 10} free releases. Choose a paid plan to release more.`
+    } else if (body.detail.error === 'plan_upgrade_required') {
       detail = 'This feature is not available on your current plan. Please upgrade to continue.'
     }
   }

@@ -26,6 +26,9 @@ export async function getCurrentUser() {
           expiresAt: billing.expires_at,
           daysRemaining: billing.days_remaining,
           planConfirmed: billing.plan_confirmed ?? false,
+          maxReleases: billing.max_releases,
+          releasesRemaining: billing.releases_remaining ?? null,
+          releaseLocked: !!billing.release_locked,
         }
       } catch {
         // billing JSON parse failed — fall through to safe default

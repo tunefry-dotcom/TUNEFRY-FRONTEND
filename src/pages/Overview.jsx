@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import ReleaseCounter from '../components/ReleaseCounter'
 
 import { API_BASE as BASE } from '../lib/config.js'
 import { getEarnings } from '../lib/earnings.js'
@@ -196,6 +197,8 @@ export default function Overview() {
       </div>
 
       {/* Stats Row */}
+      <ReleaseCounter />
+
       <div className={`stats-row animate-in animate-in-delay-2${refreshing ? ' is-refreshing' : ''}`}>
         {/* Total Streams */}
         <div className="glass-card stat-card">
