@@ -2141,6 +2141,8 @@ function ArtistBlogTab({ secret, onSessionExpired }) {
   )
 }
 
+const formatIst = (iso) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+
 function TunefryBlogTab({ secret, onSessionExpired }) {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -2151,6 +2153,7 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
   const [seo, setSeoState] = useState({ slug: '', focus_keyword: '', meta_description: '', image_alt: '' })
   const setSeo = (patch) => setSeoState((s) => ({ ...s, ...patch }))
   const [msg, setMsg] = useState('')
+  const [scheduleAt, setScheduleAt] = useState('') // datetime-local value, read as IST
   const [posts, setPosts] = useState([])
   const [loadingPosts, setLoadingPosts] = useState(true)
   const [busyId, setBusyId] = useState(null)
@@ -2174,12 +2177,14 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
   const publish = async () => {
     if (!title.trim() || !body.trim()) { setMsg('Title and body are required.'); return }
     if (imageKeys.length === 0) { setMsg('At least 1 image is required.'); return }
+    const publishAt = scheduleAt ? `${scheduleAt}:00+05:30` : null
+    if (publishAt && new Date(publishAt) <= new Date()) { setMsg('Pick a time in the future.'); return }
     setPublishing(true); setMsg('')
     try {
       const res = await fetch(`${BASE}/admin/blog/tunefry`, {
         method: 'POST', headers: { 'X-Admin-Secret': secret, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          final_title: title.trim(), final_body: body.trim(), category, cover_image_keys: imageKeys, ...seoPayload(seo),
+          final_title: title.trim(), final_body: body.trim(), category, cover_image_keys: imageKeys, ...seoPayload(seo), ...(publishAt && { publish_at: publishAt }),
         }),
       })
       if (res.status === 403) { onSessionExpired(); return }
@@ -2192,9 +2197,10 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
       clearDraft(draftKey.compose)
       setTitle(''); setBody(''); setImageKeys([]); setCategory(BLOG_CATEGORIES[0].id)
       setSeoState({ slug: '', focus_keyword: '', meta_description: '', image_alt: '' })
-      setMsg('Published!')
+      setScheduleAt('')
+      setMsg(publishAt ? `Scheduled for ${formatIst(publishAt)} IST` : 'Published!')
       loadPosts()
-      setTimeout(() => setMsg(''), 3000)
+      setTimeout(() => setMsg(''), 5000)
     } catch (e) { setMsg(e.message) } finally { setPublishing(false) }
   }
 
@@ -2266,17 +2272,23 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
             disabled={busy}
           />
 
+          <label style={{ color: '#9ca3af', fontSize: '.78rem', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            Schedule (IST, leave empty to publish now)
+            <input type="datetime-local" value={scheduleAt} onChange={(e) => setScheduleAt(e.target.value)} style={{ ...inp, width: 'auto', colorScheme: 'dark' }} />
+            {scheduleAt && <button type="button" onClick={() => setScheduleAt('')} style={{ background: 'none', border: 'none', color: '#ff8a4c', cursor: 'pointer', fontSize: '.78rem' }}>Clear</button>}
+          </label>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button disabled={busy} onClick={publish}
               style={{ padding: '.55rem 1.2rem', borderRadius: 8, border: 'none', background: busy ? '#1a1a1a' : 'linear-gradient(135deg,#ff6b2b,#ff4500)', color: busy ? '#444' : '#fff', fontSize: '.85rem', fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
-              {publishing ? 'Publishing…' : 'Publish'}
+              {publishing ? (scheduleAt ? 'Scheduling…' : 'Publishing…') : scheduleAt ? 'Schedule' : 'Publish'}
             </button>
-            {msg && <span style={{ color: msg === 'Published!' || msg.startsWith('Saved') ? '#4ade80' : '#f87171', fontSize: '.82rem' }}>{msg}</span>}
+            {msg && <span style={{ color: msg === 'Published!' || msg.startsWith('Saved') || msg.startsWith('Scheduled') ? '#4ade80' : '#f87171', fontSize: '.82rem' }}>{msg}</span>}
           </div>
         </div>
       </div>
 
-      <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: '1rem' }}>Published Tunefry Posts</div>
+      <div style={{ color: '#555', fontSize: '.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: '1rem' }}>Tunefry Posts</div>
       {msg.startsWith('Saved') && <div style={{ color: '#4ade80', fontSize: '.8rem', marginBottom: 10 }}>{msg}</div>}
       {loadingPosts && <div style={{ color: '#6b7280', fontSize: '.85rem' }}>Loading…</div>}
       {!loadingPosts && posts.length === 0 && <div style={{ color: '#555', fontSize: '.85rem' }}>No Tunefry posts published yet.</div>}
@@ -2291,7 +2303,9 @@ function TunefryBlogTab({ secret, onSessionExpired }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ color: '#f0f0f0', fontSize: '.9rem', fontWeight: 600 }}>{p.final_title}</div>
                   <div style={{ color: '#555', fontSize: '.75rem', marginTop: 2 }}>
-                    {BLOG_CATEGORIES.find((c) => c.id === p.category)?.label || p.category} · {p.published_at ? new Date(p.published_at).toLocaleString() : ''}
+                    {BLOG_CATEGORIES.find((c) => c.id === p.category)?.label || p.category} · {new Date(p.published_at) > new Date()
+                      ? <span style={{ color: '#fbbf24', fontWeight: 600 }}>Scheduled · {formatIst(p.published_at)} IST</span>
+                      : p.published_at ? new Date(p.published_at).toLocaleString() : ''}
                     {wasEdited(p) && <> · Edited {new Date(p.updated_at).toLocaleString()}</>}
                   </div>
                   {p.slug && <div style={{ color: '#444', fontSize: '.7rem', marginTop: 2, fontFamily: 'ui-monospace, monospace', overflow: 'hidden', textOverflow: 'ellipsis' }}>/article/{p.slug}</div>}

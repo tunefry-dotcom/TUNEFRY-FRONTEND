@@ -9,7 +9,9 @@
     "api/sitemap.js": { "maxDuration": 15 }
   },
   "redirects": [
-    { "source": "/home", "destination": "/", "permanent": true }
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/blog", "destination": "/daily-public", "statusCode": 301 },
+    { "source": "/blog/:path*", "destination": "/daily-public", "statusCode": 301 }
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },

@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PLATFORM_LOGOS } from '../../data/platformLogos'
+
+const WHATSAPP_URL = 'https://wa.me/917428028995'
 
 export default function Contact() {
   const [firstName, setFirstName] = useState('')
@@ -9,7 +12,15 @@ export default function Contact() {
   const [message, setMessage] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
+  // There is no mail endpoint behind this form: the message goes out over WhatsApp.
   function submitForm() {
+    const name = `${firstName} ${lastName}`.trim()
+    const lines = [
+      `Hi Tunefry${name ? `, I'm ${name}` : ''}${email ? ` (${email})` : ''}.`,
+      subject && `Topic: ${subject}`,
+      message.trim(),
+    ].filter(Boolean)
+    window.open(`${WHATSAPP_URL}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
     setSubmitted(true)
   }
 
@@ -56,8 +67,8 @@ export default function Contact() {
           {submitted && (
             <div className="form-success" id="formSuccess" style={{ display: 'block' }}>
               <div className="check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></div>
-              <h3>Message Sent!</h3>
-              <p>Thanks for reaching out. Our team will get back to you within 24 hours at the email address you provided.</p>
+              <h3>Almost done</h3>
+              <p>We&apos;ve opened WhatsApp with your message. Press send there and we&apos;ll reply. If it didn&apos;t open, <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--or)' }}>message us on +91 7428028995</a>.</p>
             </div>
           )}
         </div>
@@ -73,6 +84,10 @@ export default function Contact() {
             <div className="contact-item">
               <div className="ci-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.7A2 2 0 012 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" /></svg></div>
               <div className="ci-text"><div className="label">Phone</div><div className="val"><a href="tel:+917428028995">+91 7428028995</a></div></div>
+            </div>
+            <div className="contact-item">
+              <div className="ci-icon"><svg viewBox="0 0 24 24" style={{ fill: 'currentColor', stroke: 'none', color: '#25D366' }} dangerouslySetInnerHTML={{ __html: PLATFORM_LOGOS.whatsapp }} /></div>
+              <div className="ci-text"><div className="label">WhatsApp</div><div className="val"><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">+91 7428028995</a></div></div>
             </div>
             <div className="contact-item">
               <div className="ci-icon"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg></div>

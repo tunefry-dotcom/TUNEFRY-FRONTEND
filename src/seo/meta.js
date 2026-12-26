@@ -94,7 +94,7 @@ export const STATIC_META = {
   '/distribution': {
     title: 'Digital Music Distribution in India | Tunefry',
     description:
-      'Release songs on Spotify, Apple Music, YouTube Music, JioSaavn, Wynk, Deezer and Amazon Music while keeping control of your catalogue.',
+      'Release songs on Spotify, Apple Music, YouTube Music, JioSaavn, Gaana, Deezer and Amazon Music while keeping control of your catalogue.',
   },
   '/playlist-pitching': {
     title: 'Music Marketing and Playlist Pitching | Tunefry',

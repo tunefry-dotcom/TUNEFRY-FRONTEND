@@ -46,7 +46,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How fast does music go live?',
-    a: 'Approval times depend on your plan: 72 hours for the Free plan, 48 hours for Single Song, and just 24 hours for premium plans. After approval, music typically goes live on major platforms within 48 hours to 7 days, depending on the store and plan.',
+    a: 'Approval times depend on your plan: 4 working days for the Free plan, 48 working hours for Single Song and Starter, and 24 working hours for Single Artist and above. After approval, music typically goes live on major platforms within 48 hours to 7 days, depending on the store and plan.',
+  },
+  {
+    q: 'Do prices include GST?',
+    a: 'Yes. Every price shown includes GST, so there is nothing extra to pay at checkout.',
   },
   {
     q: 'Can I upgrade later?',
@@ -202,6 +206,7 @@ export default function Pricing() {
             ))}
           </div>
         </div>
+        <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--t3)', marginTop: 20 }}>All prices include GST.</p>
       </section>
 
       {/* ── COMPARISON TABLE ── */}

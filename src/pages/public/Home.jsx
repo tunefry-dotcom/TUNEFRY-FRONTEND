@@ -8,6 +8,7 @@ import QuoteCard from '../../components/QuoteCard'
 import SpotifyEmbed from '../../components/SpotifyEmbed'
 import { useInitialData } from '../../ssr/InitialData'
 import { usePricing } from '../../lib/usePricing'
+import { PLATFORM_LOGOS } from '../../data/platformLogos'
 
 function useScrollReveal() {
   useEffect(() => {
@@ -36,19 +37,21 @@ function useScrollReveal() {
   }, [])
 }
 
+// `logo` keys into PLATFORM_LOGOS; brands Simple Icons doesn't have keep a coloured dot.
 const PLATFORMS = [
-  { name: 'Spotify', color: '#1DB954' },
-  { name: 'Apple Music', color: '#FC3C44' },
-  { name: 'YouTube Music', color: '#FF0000' },
+  { name: 'Spotify', color: '#1DB954', logo: 'spotify' },
+  { name: 'Apple Music', color: '#FC3C44', logo: 'applemusic' },
+  { name: 'YouTube Music', color: '#FF0000', logo: 'youtubemusic' },
   { name: 'JioSaavn', color: '#00AEB3' },
+  { name: 'Gaana', color: '#E72929' },
   { name: 'Hungama', color: '#FF6600' },
-  { name: 'Deezer', color: '#00B3E3' },
-  { name: 'Amazon Music', color: '#FF9900' },
-  { name: 'Instagram Music', color: '#E1306C' },
-  { name: 'SoundCloud', color: '#FF5500' },
-  { name: 'Tidal', color: '#333', border: '1px solid #555' },
-  { name: 'Pandora', color: '#0066CC' },
-  { name: 'Mixcloud', color: '#4A154B' },
+  { name: 'Deezer', color: '#A238FF', logo: 'deezer' },
+  { name: 'Amazon Music', color: '#FF9900', logo: 'amazonmusic' },
+  { name: 'Instagram Music', color: '#E1306C', logo: 'instagram' },
+  { name: 'SoundCloud', color: '#FF5500', logo: 'soundcloud' },
+  { name: 'Tidal', color: '#FFFFFF', logo: 'tidal' },
+  { name: 'Pandora', color: '#3668FF', logo: 'pandora' },
+  { name: 'Mixcloud', color: '#5000FF', logo: 'mixcloud' },
 ]
 
 const ARTIST_CARDS = [
@@ -132,6 +135,16 @@ const QUOTE_DELAYS = ['', ' au-d1', ' au-d2', ' au-d3', ' au-d4', ' au-d5']
 export default function Home() {
   const { priceFor: planPrice } = usePricing()
   const saQ = planPrice('single-artist', 1599) // Single Artist: main price + any live offer
+  const teaserPlans = [
+    { id: 'free', icon: '🎵', name: 'Free', tag: 'Get started at zero cost', quote: { price: 0, list: 0, pct: 0 }, per: 'forever free', royalty: '75%',
+      feats: ['Customised caller tune', '100+ DSPs', 'Custom release date', 'Spotify verification', 'Lifetime legacy'], cta: 'Get Started Free' },
+    { id: 'single-song', icon: '🎧', name: 'Single Song', tag: 'Perfect for one release', quote: planPrice('single-song', 299), per: 'per song', royalty: '85%',
+      feats: ['Customised caller tune', '1 song release', '100+ DSPs', 'Custom release date', 'Spotify verification'], cta: 'Choose Plan' },
+    { id: 'starter', icon: '🚀', name: 'Starter', tag: 'More releases, growing control', quote: planPrice('starter', 999), per: '/ year', royalty: '90%',
+      feats: ['Customised caller tune', 'Unlimited releases (1 artist)', 'Content ID', 'Instagram account linking', '3-day support response'], cta: 'Choose Plan' },
+    { id: 'single-artist', icon: '★', name: 'Single Artist', tag: 'For serious independent artists', quote: saQ, per: '/ year', royalty: '100%', featured: true,
+      feats: ['Customised caller tune', 'Unlimited releases', 'Playlist & radio pitching', 'YouTube OAC setup', 'WhatsApp support'], cta: 'Start Distributing' },
+  ]
   useScrollReveal()
   const [ytId, setYtId] = useState(null)
   const [faqOpen, setFaqOpen] = useState(null)
@@ -313,12 +326,7 @@ export default function Home() {
 
               {/* Float badge — bottom left */}
               <div className="float-badge bot-left">
-                <div className="fb-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="12" y1="1" x2="12" y2="23" />
-                    <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
-                  </svg>
-                </div>
+                <div className="fb-icon"><span className="fb-rupee">&#8377;</span></div>
                 <div className="fb-text">
                   <span className="fb-val">&#8377;{saQ.price.toLocaleString('en-IN')}</span>
                   <span className="fb-lbl">/ year — Full plan{saQ.label ? ` (${saQ.label})` : ''}</span>
@@ -336,10 +344,11 @@ export default function Home() {
           <div className="marquee-track">
             {[...PLATFORMS, ...PLATFORMS].map((p, i) => (
               <div key={i} className="platform-pill">
-                <span
-                  className="pdot"
-                  style={{ background: p.color, border: p.border || undefined }}
-                />
+                {p.logo ? (
+                  <svg className="plogo" viewBox="0 0 24 24" aria-hidden="true" style={{ color: p.color }} dangerouslySetInnerHTML={{ __html: PLATFORM_LOGOS[p.logo] }} />
+                ) : (
+                  <span className="pdot" style={{ background: p.color }} />
+                )}
                 {p.name}
               </div>
             ))}
@@ -350,7 +359,7 @@ export default function Home() {
       {/* ── TOPICS ── */}
       <div style={{ padding: '40px', background: 'var(--bg)', borderBottom: '0.5px solid var(--bd)' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center' }}>
+          <div className="topic-row">
             {[
               { icon: '🎵', label: 'Music Distribution' },
               { icon: '💰', label: 'Up to 100% Royalties' },
@@ -359,16 +368,8 @@ export default function Home() {
               { icon: '🔒', label: 'Copyright Protection' },
               { icon: '📊', label: 'Real-Time Analytics' },
             ].map(({ icon, label }) => (
-              <div
-                key={label}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '10px',
-                  padding: '14px 24px', background: 'var(--s1)',
-                  border: '0.5px solid var(--bd)', borderRadius: '14px',
-                  fontSize: '14px', fontWeight: 500,
-                }}
-              >
-                <span style={{ fontSize: '20px' }}>{icon}</span>
+              <div key={label} className="topic-chip">
+                <span className="topic-icon">{icon}</span>
                 {label}
               </div>
             ))}
@@ -382,7 +383,7 @@ export default function Home() {
           <div className="sec-head au" style={{ textAlign: 'center' }}>
             <div className="sec-eyebrow">Simple Process</div>
             <h2 className="sec-title">Three steps to go global</h2>
-            <p className="sec-sub" style={{ margin: '0 auto' }}>From recording to royalties in under 24 hours.</p>
+            <p className="sec-sub" style={{ margin: '0 auto' }}>From recording to royalties, with approval from 24 hours on paid plans.</p>
           </div>
           <div className="steps-grid">
             <div className="step-card au">
@@ -395,7 +396,7 @@ export default function Home() {
               <div className="step-num">02</div>
               <div className="step-icon">🌍</div>
               <h3>We distribute worldwide</h3>
-              <p>Tunefry delivers your music to 100+ platforms within 24 hours. Spotify, Apple Music, JioSaavn, YouTube Music — all handled automatically.</p>
+              <p>Tunefry delivers your music to 100+ platforms, with approval from 24 hours on paid plans. Spotify, Apple Music, JioSaavn, YouTube Music — all handled automatically.</p>
             </div>
             <div className="step-card au au-d2">
               <div className="step-num">03</div>
@@ -537,13 +538,16 @@ export default function Home() {
             { val: nums.platforms, lbl: 'Global Platforms' },
             { val: '100%', lbl: 'Royalties to Artists' },
             { val: nums.artists, lbl: 'Artists Served' },
-            { val: '24h', lbl: 'Average Delivery Time' },
-          ].map(({ val, lbl }) => (
-            <div key={lbl} className="stat-block">
-              <div className="stat-block-val">{val}</div>
-              <div className="stat-block-lbl">{lbl}</div>
-            </div>
-          ))}
+            { val: '24h', lbl: 'Approval from, on paid plans', to: '/pricing' },
+          ].map(({ val, lbl, to }) => {
+            const Tag = to ? Link : 'div'
+            return (
+              <Tag key={lbl} to={to} className="stat-block">
+                <div className="stat-block-val">{val}</div>
+                <div className="stat-block-lbl">{lbl}</div>
+              </Tag>
+            )
+          })}
         </div>
       </div>
 
@@ -594,6 +598,19 @@ export default function Home() {
                 <div className="platforms-big">{nums.platforms}</div>
                 <div className="platforms-sub">Platforms in 180+ countries</div>
               </div>
+            </div>
+            <div className="bento-card au">
+              <div className="bento-icon">✅</div>
+              <h3>Spotify &amp; YouTube verification</h3>
+              <p>Spotify verification on every plan, and YouTube Official Artist Channel setup on Single Artist and above.</p>
+            </div>
+            <div className="bento-card au au-d1">
+              <div className="bento-icon">📦</div>
+              <h3>Catalogue transfer</h3>
+              <p>
+                Move your releases from another distributor without losing streams or playlist spots, on Single Artist and above.{' '}
+                <Link to="/song-transfer" style={{ color: 'var(--or)' }}>Transfer your songs &rarr;</Link>
+              </p>
             </div>
           </div>
         </div>
@@ -1088,46 +1105,30 @@ export default function Home() {
               See all plans &rarr;
             </Link>
           </div>
+          <p className="callertune-note au">
+            📞 <strong>Callertune (CRBT) with every plan</strong>, only on Tunefry.
+          </p>
           <div className="pricing-teaser-grid au">
-            {/* Free */}
-            <div className="plan-card">
-              <div className="plan-icon-big">🎵</div>
-              <div className="plan-name">Free</div>
-              <div className="plan-tagline">Get started at zero cost</div>
-              <div className="plan-price-row">
-                <span className="plan-cur">&#8377;</span>
-                <span className="plan-val">0</span>
-                <span className="plan-per">forever free</span>
+            {teaserPlans.map((plan) => (
+              <div key={plan.id} className={`plan-card${plan.featured ? ' featured' : ''}`}>
+                <div className="plan-icon-big">{plan.icon}</div>
+                <div className="plan-name">{plan.name}</div>
+                <div className="plan-tagline">{plan.tag}</div>
+                <div className="plan-price-row">
+                  <span className="plan-cur">&#8377;</span>
+                  {plan.quote.pct > 0 && <span className="plan-strike">&#8377;{plan.quote.list.toLocaleString('en-IN')}</span>}
+                  <span className="plan-val">{plan.quote.price.toLocaleString('en-IN')}</span>
+                  <span className="plan-per">{plan.per}{plan.quote.pct > 0 ? ` · ${plan.quote.label} ${plan.quote.pct}% off` : ''}</span>
+                </div>
+                <div className={`royalty-badge ${plan.featured ? 'gr' : 'or'}`}>{plan.featured ? '✓' : '★'} {plan.royalty} royalties</div>
+                <ul className="plan-feats-mini">
+                  {plan.feats.map((f) => (
+                    <li key={f}><span className={`fchk ${plan.featured ? 'gr' : 'or'}`}>{CHECK_SVG}</span>{f}</li>
+                  ))}
+                </ul>
+                <Link to="/signup" className={`plan-cta ${plan.featured ? 'fill' : 'outline'}`}>{plan.cta}</Link>
               </div>
-              <div className="royalty-badge or">&#9733; 75% royalties</div>
-              <ul className="plan-feats-mini">
-                {['100+ DSPs', 'Customised caller tune', 'Custom release date', 'Spotify verification', 'Lifetime legacy'].map((f) => (
-                  <li key={f}><span className="fchk or">{CHECK_SVG}</span>{f}</li>
-                ))}
-              </ul>
-              <Link to="/signup" className="plan-cta outline">Get Started Free</Link>
-            </div>
-            {/* Single Artist */}
-            <div className="plan-card featured">
-              <div className="plan-icon-big">&#9733;</div>
-              <div className="plan-name">Single Artist</div>
-              <div className="plan-tagline">For serious independent artists</div>
-              <div className="plan-price-row">
-                <span className="plan-cur">&#8377;</span>
-                {saQ.pct > 0 && (
-                  <span style={{ fontSize: 13, color: 'var(--t3)', textDecoration: 'line-through', marginRight: 8 }}>&#8377;{saQ.list.toLocaleString('en-IN')}</span>
-                )}
-                <span className="plan-val">{saQ.price.toLocaleString('en-IN')}</span>
-                <span className="plan-per">/ year{saQ.pct > 0 ? ` · ${saQ.label} ${saQ.pct}% off` : ''}</span>
-              </div>
-              <div className="royalty-badge gr">&#10003; 100% royalties</div>
-              <ul className="plan-feats-mini">
-                {['Unlimited releases', 'Playlist & radio pitching', 'Content ID protection', 'YouTube OAC setup', 'WhatsApp support'].map((f) => (
-                  <li key={f}><span className="fchk gr">{CHECK_SVG}</span>{f}</li>
-                ))}
-              </ul>
-              <Link to="/signup" className="plan-cta fill">Start Distributing</Link>
-            </div>
+            ))}
           </div>
           <p className="pricing-teaser-more">
             Also available: Double Artist, Label Plan &mdash;{' '}
