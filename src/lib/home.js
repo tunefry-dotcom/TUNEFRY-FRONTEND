@@ -38,6 +38,9 @@ export async function uploadArtistImage(secret, file) {
 // Master Home; these are the shipped values used until that loads (or if it fails).
 export const DEFAULT_SITE_NUMBERS = { platforms: '100+', artists: '3K+' }
 
+// "3K+" -> ['3K', '+'] so the number keeps its highlight and the suffix stays plain.
+export const splitHeadline = (v) => { const m = String(v).match(/^([\d.,]+[KkMm]?)(.*)$/); return m ? [m[1], m[2]] : [String(v), ''] }
+
 let siteNumbersPromise = null
 export function getSiteNumbers() {
   if (!siteNumbersPromise) {

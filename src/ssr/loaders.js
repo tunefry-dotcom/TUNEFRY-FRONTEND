@@ -60,7 +60,9 @@ export async function loadRouteData(pathname) {
   }
 
   if (path === '/artists') {
-    return { status: 200, data: { artists: await settle(getReviews('showcase'), null) } }
+    // The headline "artists" number is the admin-set site number, so load home content too.
+    const [artists, home] = await Promise.all([settle(getReviews('showcase'), null), settle(getHomeContent(), null)])
+    return { status: 200, data: { artists, home } }
   }
 
   if (path === '/reviews') {

@@ -58,6 +58,31 @@ const PRICING_JSONLD = {
   },
 }
 
+// About page: AboutPage plus the org facts the page itself states (Delhi, founded 2020).
+const ABOUT_JSONLD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'AboutPage',
+      '@id': `${SITE_URL}/about#webpage`,
+      url: `${SITE_URL}/about`,
+      name: 'About Tunefry',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      about: { '@id': ORG_ID },
+      inLanguage: 'en-IN',
+    },
+    {
+      '@type': 'Organization',
+      '@id': ORG_ID,
+      name: 'Tunefry',
+      legalName: 'Tunefry Artist Services Pvt. Ltd.',
+      url: `${SITE_URL}/`,
+      foundingDate: '2020',
+      address: { '@type': 'PostalAddress', addressLocality: 'Delhi', addressCountry: 'IN' },
+    },
+  ],
+}
+
 export const STATIC_META = {
   '/': {
     title: 'Tunefry | Music Distribution for Indian Artists',
@@ -90,6 +115,8 @@ export const STATIC_META = {
     title: 'Trending on Tunefry: Hot Tracks and Rising Artists',
     description:
       'Hot and rising tracks from Tunefry artists across pop, hip-hop, folk, electronic, R&B, indie and Punjabi.',
+    // The page still shows placeholder tracks; keep it out of search until it lists real ones.
+    robots: 'noindex, follow',
   },
   '/distribution': {
     title: 'Digital Music Distribution in India | Tunefry',
@@ -120,6 +147,7 @@ export const STATIC_META = {
     title: 'About Tunefry | Music Distribution from Delhi',
     description:
       'Tunefry Artist Services Pvt. Ltd. is a Delhi-based music distributor founded in 2020. Learn what we offer independent artists and labels in India.',
+    jsonLd: ABOUT_JSONLD,
   },
   '/contact': {
     title: 'Contact Tunefry Support | Delhi, India',

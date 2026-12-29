@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getReviews } from '../../lib/reviews'
 import { useInitialData } from '../../ssr/InitialData'
 import ArtistFlipCard from '../../components/ArtistFlipCard'
+import { getSiteNumbers, splitHeadline, DEFAULT_SITE_NUMBERS } from '../../lib/home'
 
 // Placeholders until the first showcase review is published from Secret Panel.
 const PLACEHOLDERS = [
@@ -20,6 +21,16 @@ export default function Artists() {
   const ssr = useInitialData('artists')
   const [reviews, setReviews] = useState(Array.isArray(ssr) ? ssr : null)
   const [activeFilter, setActiveFilter] = useState('All')
+  // Same admin-set numbers as the home page, so the two never disagree.
+  const ssrHome = useInitialData('home')
+  const [nums, setNums] = useState({ ...DEFAULT_SITE_NUMBERS, ...(ssrHome?.site_numbers || {}) })
+  useEffect(() => {
+    if (ssrHome) return
+    getSiteNumbers().then(setNums)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const [artNum, artSuffix] = splitHeadline(nums.artists)
+  const [platNum, platSuffix] = splitHeadline(nums.platforms)
 
   useEffect(() => {
     if (Array.isArray(ssr)) return
@@ -49,13 +60,13 @@ export default function Artists() {
           <h1 className="au au-d1">Meet the <em>Artists</em></h1>
           <p className="pg-hero-sub au au-d2">Independent artists across India and beyond — distributed, promoted, and growing on Tunefry. Hover or tap any card to hear their story.</p>
           <div className="pg-stats au au-d3">
-            <div className="pg-stat"><span className="pg-stat-val"><span>10K</span>+</span><span className="pg-stat-lbl">Artists</span></div>
-            <div className="pg-stat"><span className="pg-stat-val"><span>100</span>+</span><span className="pg-stat-lbl">Platforms</span></div>
+            <div className="pg-stat"><span className="pg-stat-val"><span>{artNum}</span>{artSuffix}</span><span className="pg-stat-lbl">Artists</span></div>
+            <div className="pg-stat"><span className="pg-stat-val"><span>{platNum}</span>{platSuffix}</span><span className="pg-stat-lbl">Platforms</span></div>
             {isLive && (
-              <div className="pg-stat"><span className="pg-stat-val"><span>{cards.length}</span></span><span className="pg-stat-lbl">Video Reviews</span></div>
+              <div className="pg-stat"><span className="pg-stat-val"><span>{cards.length}</span></span><span className="pg-stat-lbl">{cards.length === 1 ? 'Video Review' : 'Video Reviews'}</span></div>
             )}
             {genreCount > 0 && (
-              <div className="pg-stat"><span className="pg-stat-val"><span>{genreCount}</span></span><span className="pg-stat-lbl">Genres</span></div>
+              <div className="pg-stat"><span className="pg-stat-val"><span>{genreCount}</span></span><span className="pg-stat-lbl">{genreCount === 1 ? 'Genre' : 'Genres'}</span></div>
             )}
           </div>
         </div>
@@ -67,7 +78,7 @@ export default function Artists() {
             {f}
           </button>
         ))}
-        <span className="filter-count"><span>{visible.length}</span> artists</span>
+        <span className="filter-count"><span>{visible.length}</span> {visible.length === 1 ? 'artist' : 'artists'}</span>
       </div>
 
       <section className="artists-section">
@@ -102,7 +113,7 @@ export default function Artists() {
         <div className="cta-glow"></div>
         <div className="au">
           <h2>Are You an <em>Artist?</em></h2>
-          <p>Join the Tunefry family. Distribute your music to 100+ platforms, keep 100% of your royalties, and grow your audience.</p>
+          <p>Join the Tunefry family. Distribute your music to 100+ platforms, keep up to 100% of your royalties, and grow your audience.</p>
           <div className="cta-actions">
             <Link to="/signup" className="btn-hero">Join Tunefry Free</Link>
             <Link to="/pricing" className="btn-hero-outline">View Plans</Link>

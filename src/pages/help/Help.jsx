@@ -17,7 +17,7 @@ const faqs = [
   },
   {
     q: 'How do I transfer my music from another distributor?',
-    a: 'To transfer music from another distributor, first take down your releases from your previous distributor. Then re-upload your tracks on Tunefry with the same ISRC codes if possible (this preserves your streaming history). Contact our support team for assistance with ISRC transfers.',
+    a: 'To transfer music from another distributor, first take down your releases from your previous distributor. Then re-upload your tracks on Tunefry with the same ISRC codes if possible (this helps platforms link your existing stream counts, though this is not guaranteed). Contact our support team for assistance with ISRC transfers.',
   },
   {
     q: 'Why is my music showing the wrong artist name?',

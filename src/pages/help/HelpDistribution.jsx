@@ -9,7 +9,7 @@ const faqs = [
   },
   {
     q: 'What stores does Tunefry distribute to?',
-    a: 'Tunefry distributes to 150+ platforms including Spotify, Apple Music, Amazon Music, YouTube Music, JioSaavn, Gaana, Hungama, Resso, Deezer, Tidal, and more. Platform availability may vary by plan.',
+    a: 'Tunefry distributes to 100+ platforms including Spotify, Apple Music, Amazon Music, YouTube Music, JioSaavn, Gaana, Hungama, Resso, Deezer, Tidal, and more. Platform availability may vary by plan.',
   },
   {
     q: 'Can I update my release after it goes live?',

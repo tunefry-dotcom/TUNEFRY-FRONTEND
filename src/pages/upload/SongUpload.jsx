@@ -47,9 +47,9 @@ export default function SongUpload() {
             </svg>
           </div>
           <h2 className="upload-option-title">Transfer Existing Song</h2>
-          <p className="upload-option-desc">Already distributed elsewhere? Move your existing song to Tunefry without losing streams or playlist positions.</p>
+          <p className="upload-option-desc">Already distributed elsewhere? Move your existing song to Tunefry, with stream counts carried over wherever possible.</p>
           <div className="upload-option-pills">
-            <div className="upload-pill"><div className="upload-pill-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3" /></svg></div>Keep stream count</div>
+            <div className="upload-pill"><div className="upload-pill-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3" /></svg></div>Stream counts linked where possible</div>
             <div className="upload-pill"><div className="upload-pill-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3" /></svg></div>Zero downtime</div>
             <div className="upload-pill"><div className="upload-pill-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3" /></svg></div>We handle everything</div>
           </div>

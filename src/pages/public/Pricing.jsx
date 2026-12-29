@@ -25,7 +25,7 @@ function CkIcon({ type }) {
 }
 
 const CMP_DATA = [
-  { feat: 'Royalty rate',        tunefry: '100%',                    others: '70–85%',             boldT: true },
+  { feat: 'Royalty rate',        tunefry: 'Up to 100%',              others: '70–85%',             boldT: true },
   { feat: 'Indian platforms',    tunefry: true,                      others: 'International only' },
   { feat: 'Callertune',          tunefry: 'Customised',              others: false },
   { feat: 'Playlist pitching',   tunefry: 'Included',                others: 'Paid add-on' },

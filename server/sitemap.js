@@ -13,7 +13,6 @@ export const SITEMAP_STATIC_ROUTES = [
   '/content-id',
   '/artists',
   '/reviews',
-  '/trending',
   '/refer-earn-public',
   '/about',
   '/contact',

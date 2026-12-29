@@ -14,6 +14,9 @@ Plans and prices change; the pricing page is authoritative.
 - [Caller tunes (CRBT)](https://www.tunefry.com/callertune)
 - [Song transfer](https://www.tunefry.com/song-transfer): moving a catalogue from another distributor
 - [Refer and earn](https://www.tunefry.com/refer-earn-public)
+- [About Tunefry](https://www.tunefry.com/about): who runs Tunefry (Tunefry Artist Services Pvt. Ltd., Delhi) and what it offers
+- [Artists](https://www.tunefry.com/artists): independent artists releasing with Tunefry
+- [Artist reviews](https://www.tunefry.com/reviews): video and written reviews from Tunefry artists; each review lives at https://www.tunefry.com/reviews/<slug> and is listed in the sitemap
 - [Contact](https://www.tunefry.com/contact): support@tunefry.com
 
 ## Guides

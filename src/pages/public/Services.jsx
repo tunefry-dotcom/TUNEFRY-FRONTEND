@@ -120,7 +120,7 @@ const SERVICES = [
     id: 'song-transfer',
     name: 'Song Transfer & Portability',
     backBg: 'linear-gradient(145deg,rgba(6,182,212,0.28),rgba(0,20,30,0.96))',
-    desc: 'Easily transfer your entire music catalog from DistroKid, TuneCore, CD Baby, or any other distributor to Tunefry without losing stream counts.',
+    desc: 'Easily transfer your entire music catalog from DistroKid, TuneCore, CD Baby, or any other distributor to Tunefry, with stream counts carried over wherever possible.',
   },
   {
     faccent: '#EF4444',
@@ -267,7 +267,7 @@ const HIW_STEPS = [
   { num: '1', icon: '👤', title: 'Sign Up', desc: 'Create your free Tunefry account in under 2 minutes. No credit card required to get started.' },
   { num: '2', icon: '⬆️', title: 'Upload', desc: 'Upload your track, add artwork and metadata, choose your release date, and select your target platforms.' },
   { num: '3', icon: '🌐', title: 'Distribute', desc: 'We deliver your music to 100+ platforms worldwide within 24–48 hours. Fully automated, zero hassle.' },
-  { num: '4', icon: '💰', title: 'Earn', desc: 'Track your streams in real-time and collect 100% of your royalties directly to your bank account.' },
+  { num: '4', icon: '💰', title: 'Earn', desc: 'Track your streams in real-time and collect up to 100% of your royalties directly to your bank account.' },
 ]
 
 export default function Services() {

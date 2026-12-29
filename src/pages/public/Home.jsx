@@ -261,7 +261,7 @@ export default function Home() {
               <div className="hero-stat-sep" />
               <div className="hero-stat">
                 <span className="stat-val"><span>100</span>%</span>
-                <span className="stat-lbl">Royalties</span>
+                <span className="stat-lbl">Max royalties</span>
               </div>
               <div className="hero-stat-sep" />
               <div className="hero-stat">
@@ -403,8 +403,8 @@ export default function Home() {
             <div className="step-card au au-d2">
               <div className="step-num">03</div>
               <div className="step-icon">💸</div>
-              <h3>Keep every rupee you earn</h3>
-              <p>Streams turn into earnings. Watch your revenue grow in real-time on your dashboard and withdraw directly to your bank account — no cuts, no surprises.</p>
+              <h3>Keep up to 100% of what you earn</h3>
+              <p>Streams turn into earnings. Watch your revenue grow in real-time on your dashboard and withdraw directly to your bank account.</p>
             </div>
           </div>
         </div>
@@ -484,11 +484,11 @@ export default function Home() {
             }}
             className="au au-d2"
           >
-            Already with another distributor? Switch to Tunefry without losing a single stream count, playlist placement, or release history. Our team handles the entire migration — zero downtime.
+            Already with another distributor? Switch to Tunefry and bring your releases with you. We follow Spotify's track-linking process so stream counts carry over wherever possible, and our team handles the entire migration.
           </p>
           <div className="mig-cards-grid au au-d3">
             {[
-              { icon: '📦', title: 'Transfer Your Catalog', desc: 'Move all your existing releases to Tunefry while keeping stream counts intact.' },
+              { icon: '📦', title: 'Transfer Your Catalog', desc: 'Move all your existing releases to Tunefry, with stream counts carried over wherever possible.' },
               { icon: '⚡', title: 'Zero Downtime', desc: 'Your music stays live throughout the migration process. No gaps in availability.' },
               { icon: '🤝', title: 'Dedicated Support', desc: 'Our team personally guides you through every step of the migration journey.' },
             ].map(({ icon, title, desc }) => (
@@ -538,7 +538,7 @@ export default function Home() {
         <div className="stats-inner au">
           {[
             { val: nums.platforms, lbl: 'Global Platforms' },
-            { val: '100%', lbl: 'Royalties to Artists' },
+            { val: 'Up to 100%', lbl: 'Royalties to Artists' },
             { val: nums.artists, lbl: 'Artists Served' },
             { val: '24h', lbl: 'Approval from, on paid plans', to: '/pricing' },
           ].map(({ val, lbl, to }) => {
@@ -565,12 +565,12 @@ export default function Home() {
             <div className="bento-card large au">
               <div style={{ flex: '1.2' }}>
                 <div className="bento-icon">💰</div>
-                <h3>Keep everything you earn</h3>
-                <p>Flat annual fee — that's it. No commission, no cut, no surprises. Your streams, your money.</p>
+                <h3>Keep up to 100% of what you earn</h3>
+                <p>On Single Artist, Double Artist and Label plans you pay a flat annual fee and we take no commission. Your streams, your money.</p>
               </div>
               <div className="royalty-display">
                 <div className="royalty-big">100%</div>
-                <div className="royalty-sub">Royalties straight to you</div>
+                <div className="royalty-sub">Royalties on Single Artist and above</div>
               </div>
             </div>
             <div className="bento-card au au-d1">
@@ -610,7 +610,7 @@ export default function Home() {
               <div className="bento-icon">📦</div>
               <h3>Catalogue transfer</h3>
               <p>
-                Move your releases from another distributor without losing streams or playlist spots, on Single Artist and above.{' '}
+                Move your releases from another distributor, with stream counts carried over wherever possible, on Single Artist and above.{' '}
                 <Link to="/song-transfer" style={{ color: 'var(--or)' }}>Transfer your songs &rarr;</Link>
               </p>
             </div>
@@ -995,7 +995,7 @@ export default function Home() {
                 </div>
                 <div className="h-flip-face h-flip-back" style={{ background: 'linear-gradient(145deg,rgba(6,182,212,0.28),rgba(0,20,30,0.96))' }}>
                   <div className="h-fb-title">Song Transfer &amp; Portability</div>
-                  <div className="h-fb-desc">Easily transfer your entire music catalog from DistroKid, TuneCore, CD Baby, or any other distributor to Tunefry without losing stream counts.</div>
+                  <div className="h-fb-desc">Easily transfer your entire music catalog from DistroKid, TuneCore, CD Baby, or any other distributor to Tunefry, with stream counts carried over wherever possible.</div>
                 </div>
               </div>
             </div>
