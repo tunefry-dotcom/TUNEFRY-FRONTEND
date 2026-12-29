@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 
 import { API_BASE as BASE } from '../../lib/config.js'
 import ReviewsManager from './ReviewsManager'
+import ImportPreview from './ImportPreview'
 import BlogSeoPanel from './BlogSeoPanel'
 import PricingView from './PricingView'
 import ReferralView from './ReferralView'
@@ -2432,6 +2433,7 @@ function EarningsView({ secret, onSessionExpired }) {
 
   const [uploading, setUploading] = useState(false)
   const [uploadMsg, setUploadMsg] = useState('')
+  const [importPreview, setImportPreview] = useState(null) // { file, email, data } awaiting Save
 
   useEffect(() => {
     (async () => {
@@ -2463,41 +2465,51 @@ function EarningsView({ secret, onSessionExpired }) {
     finally { setFxRateSaving(false) }
   }
 
+  // Uploads are two steps: preview (writes nothing), then save exactly what was shown.
+  const postImport = async (file, email, fields) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('email', email)
+    Object.entries(fields).forEach(([k, v]) => fd.append(k, v))
+    const r = await fetch(`${BASE}/admin/song-stats/import`, {
+      method: 'POST', headers: { 'X-Admin-Secret': secret }, body: fd,
+    })
+    if (r.status === 403) { onSessionExpired(); return null }
+    const d = await r.json()
+    if (r.ok) return d
+    setUploadMsg(d?.detail?.error === 'usd_to_inr_not_set'
+      ? 'Set the USD→INR rate above first.'
+      : (typeof d.detail === 'string' ? d.detail : 'Import failed'))
+    return null
+  }
+
   const handleExcelUpload = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
     const email = artistData?.artist?.email
-    if (!email) return
-    setUploading(true); setUploadMsg(''); setError('')
+    if (!file || !email) return
+    setUploading(true); setUploadMsg(''); setError(''); setImportPreview(null)
     try {
-      const fd = new FormData()
-      fd.append('file', file)
-      fd.append('email', email)
-      const r = await fetch(`${BASE}/admin/song-stats/import`, {
-        method: 'POST',
-        headers: { 'X-Admin-Secret': secret },
-        body: fd,
-      })
-      if (r.status === 403) { onSessionExpired(); return }
-      const d = await r.json()
-      if (!r.ok) {
-        if (d?.detail?.error === 'usd_to_inr_not_set') {
-          setUploadMsg('Set the USD→INR rate above first.')
-        } else {
-          setUploadMsg(typeof d.detail === 'string' ? d.detail : 'Import failed')
-        }
-        return
-      }
+      const data = await postImport(file, email, { preview: 'true' })
+      if (data) setImportPreview({ file, email, data })
+    } catch { setUploadMsg('Network error. Nothing was saved.') }
+    finally { setUploading(false) }
+  }
+
+  const confirmImport = async () => {
+    const { file, email, data } = importPreview
+    setUploading(true); setUploadMsg('')
+    try {
+      const d = await postImport(file, email, { fingerprint: data.fingerprint })
+      setImportPreview(null)
+      if (!d) return
       const imp = d.imported || {}
       setUploadMsg(
-        `Imported: ${imp.songs_new || 0} new song(s), ${imp.songs_updated || 0} updated, ` +
-        `${imp.rows_written || 0} row(s), ${(imp.total_streams || 0).toLocaleString('en-IN')} streams, ` +
-        `${fmtRs(imp.total_revenue_inr)} added.` +
-        (d.warnings?.length ? ` ⚠ ${d.warnings.join(' ')}` : '')
+        `Saved: ${imp.rows_new || 0} new row(s), ${imp.rows_changed || 0} replaced, ${imp.rows_same || 0} already there. ` +
+        `Available balance ${fmtRs(data.balance_before.available_balance)} → ${fmtRs(d.balance?.available_balance)}.`
       )
       await pickCandidate(email)
-    } catch { setUploadMsg('Network error') }
+    } catch { setUploadMsg('Connection lost while saving. Choose the same file again to check: it is safe to repeat.') }
     finally { setUploading(false) }
   }
 
@@ -2881,7 +2893,7 @@ function EarningsView({ secret, onSessionExpired }) {
               <div style={{ display: 'flex', gap: 8 }}>
                 <label
                   style={{ padding: '.45rem .95rem', borderRadius: 8, border: '1px solid #2a2a2a', background: 'transparent', color: uploading ? '#555' : '#9ca3af', fontSize: '.83rem', fontWeight: 600, cursor: uploading ? 'wait' : 'pointer' }}>
-                  {uploading ? 'Uploading…' : 'Upload Excel Report'}
+                  {uploading ? 'Working…' : 'Upload Excel Report'}
                   <input type="file" accept=".xlsx" disabled={uploading} style={{ display: 'none' }} onChange={handleExcelUpload} />
                 </label>
                 <button onClick={() => openModal()}
@@ -2891,9 +2903,14 @@ function EarningsView({ secret, onSessionExpired }) {
               </div>
             </div>
 
+            {importPreview && importPreview.email === artistData.artist.email && (
+              <ImportPreview data={importPreview.data} fileName={importPreview.file.name} busy={uploading}
+                onSave={confirmImport} onCancel={() => setImportPreview(null)} />
+            )}
+
             {/* Excel import result */}
             {uploadMsg && (
-              <div style={{ background: uploadMsg.startsWith('Imported') ? 'rgba(74,222,128,.07)' : '#2d0a0a', border: `1px solid ${uploadMsg.startsWith('Imported') ? 'rgba(74,222,128,.22)' : '#7f1d1d'}`, borderRadius: 8, padding: '.6rem 1rem', marginBottom: '1rem', color: uploadMsg.startsWith('Imported') ? '#4ade80' : '#f87171', fontSize: '.8rem' }}>
+              <div style={{ background: uploadMsg.startsWith('Saved') ? 'rgba(74,222,128,.07)' : '#2d0a0a', border: `1px solid ${uploadMsg.startsWith('Saved') ? 'rgba(74,222,128,.22)' : '#7f1d1d'}`, borderRadius: 8, padding: '.6rem 1rem', marginBottom: '1rem', color: uploadMsg.startsWith('Saved') ? '#4ade80' : '#f87171', fontSize: '.8rem' }}>
                 {uploadMsg}
               </div>
             )}
